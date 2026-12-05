@@ -2,8 +2,13 @@
 // Print each unit. Exit 1 when there are 0 units or a unit has CRAP >= the limit.
 import { readFileSync } from "node:fs";
 
-const limit = Number(process.env.CRAP_LIMIT ?? "6");
 const MARKER = '{\n  "tool": "crap4ts"';
+
+function readLimit(value = "6") {
+  const limit = Number(value);
+  if (!(limit > 0)) throw new Error(`CRAP_LIMIT "${value}" is not a positive number.`);
+  return limit;
+}
 
 function parseReport(text) {
   const start = text.indexOf(MARKER);
@@ -19,6 +24,7 @@ function formatUnit(entry) {
 }
 
 function main() {
+  const limit = readLimit(process.env.CRAP_LIMIT);
   const entries = parseReport(readFileSync(0, "utf8")).entries ?? [];
   if (entries.length === 0) {
     console.error("FAIL: the CRAP report has 0 units. An empty report is not a pass.");

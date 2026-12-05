@@ -69,4 +69,10 @@ describe("crap report check", () => {
     expect(run(report([unit("mid", 4)]), "5").code).toBe(0);
     expect(run(report([unit("mid", 4)]), "4").code).toBe(1);
   });
+
+  it.each(["abc", "", "0", "-1"])("fails when CRAP_LIMIT is %j", (limit) => {
+    const result = run(report([unit("big", 90)]), limit);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("is not a positive number");
+  });
 });
