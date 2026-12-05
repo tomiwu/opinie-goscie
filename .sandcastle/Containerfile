@@ -1,0 +1,13 @@
+# Sandcastle image for opinie-goscie.
+# Reuse (disk is low): FROM the existing box image localhost/sandcastle:pacholczyk-pogrzeby-www
+# (Node 26, git, gh, Claude Code 2.1.332, Playwright 1.65.1 Chromium in /ms-playwright).
+# After a box replacement its /tmp lost the write bit, so this thin layer fixes /tmp and /home/agent.
+# Full rebuild (when the base is gone): copy the Containerfile of tomiwu/gosciniec-uniejow-www
+# (node:26-bookworm-slim + gh + Playwright 1.65.1 + Claude Code) and change only the comments.
+ARG BASE=localhost/sandcastle:pacholczyk-pogrzeby-www
+FROM ${BASE}
+USER root
+RUN mkdir -p /tmp /var/tmp /home/agent && chmod 1777 /tmp /var/tmp && chmod -R a+rwX /home/agent
+ARG AGENT_UID=1000
+USER ${AGENT_UID}
+ENTRYPOINT ["sleep", "infinity"]
