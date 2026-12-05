@@ -12,3 +12,23 @@ wrong. Answers go to a small receiver on the hotel machine with a dashboard.
 - Work flow: GitHub issues with the label `Sandcastle` -> Sandcastle loop on the box (Claude Code in Podman) -> pull request -> all CI checks green -> Tomasz gives the OK -> squash merge.
 - Local gate before each commit: `scripts/precommit.sh`.
 - Loop on the box: `scripts/start-loop.sh` (log `/tmp/opinie-goscie-loop.log`).
+
+## Development
+
+Node 26 is needed (`.nvmrc`). Use `npm ci` to install.
+
+| Command                | What it does                                                        |
+| ---------------------- | ------------------------------------------------------------------- |
+| `npm run dev`          | Start the Vite dev server.                                          |
+| `npm run build`        | Build the page to `dist/web/` and the receiver to `dist/receiver/`. |
+| `npm run format`       | Format all files with Prettier.                                     |
+| `npm run format:check` | Check the format.                                                   |
+| `npm run lint`         | ESLint. No warnings allowed.                                        |
+| `npm run typecheck`    | `svelte-check` and `tsc` for the receiver.                          |
+| `npm test`             | Unit tests (vitest) with coverage.                                  |
+| `npm run crap`         | CRAP gate. Every function must have CRAP below 6 (ADR 0002).        |
+| `npm run test:e2e`     | Playwright smoke test on the built page (mobile, axe).              |
+
+`BASE_PATH` sets the Vite `base` (default `/`). For GitHub Pages use `BASE_PATH=/opinie-goscie/`.
+
+Run all gates before a commit: `scripts/precommit.sh`.

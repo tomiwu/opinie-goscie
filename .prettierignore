@@ -1,0 +1,12 @@
+dist
+coverage
+.sandcastle
+static
+playwright-report
+test-results
+package-lock.json
+docs
+CLAUDE.md
+GLOSSARY.md
+.claude
+.cursor
