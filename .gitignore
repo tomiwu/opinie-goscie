@@ -10,9 +10,10 @@ playwright-report/
 .env.*
 .sandcastle/.env
 .sandcastle/logs/
-.sandcastle/worktrees/
+.sandcastle/worktrees
 .sandcastle/context/
 .sandcastle/node_modules/
 receiver-data/
 *.sqlite
 *.sqlite-*
+.npm-cache/
