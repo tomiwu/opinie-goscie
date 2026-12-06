@@ -9,7 +9,7 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "rootDir": "src",
-    "outDir": "dist/receiver"
+    "outDir": "dist"
   },
   "include": ["src/receiver/**/*", "src/shared/**/*"],
   "exclude": ["src/**/*.test.ts"]

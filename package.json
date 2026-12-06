@@ -16,7 +16,8 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "crap": "scripts/crap.sh",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "receiver": "node dist/receiver/main.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
