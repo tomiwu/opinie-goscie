@@ -14,4 +14,4 @@ Receiver on the hotel machine (Node 26, node:sqlite)
 
 - Code: `src/shared/` (schema, validation, flow), `src/web/` (page), `src/receiver/` (receiver).
 - Config: `src/shared/config.ts` (places, review URLs, `showPublicLinksAfterLowScore`).
-- Work flow: issues with label `Sandcastle` -> loop on the box -> PR -> all 7 required CI checks green -> squash merge (Tomasz, 2026-12-06). Issue #13 (GitHub Pages) waits until Tomasz says to publish.
+- Work flow: issues with label `Sandcastle` -> loop on the box (local Cursor CLI, implementer `composer-2.5`, reviewer `grok-4.7-high`) -> PR -> all 7 required CI checks green -> squash merge (Tomasz, 2026-12-06). Issue #13 (GitHub Pages) waits until Tomasz says to publish.

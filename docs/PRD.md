@@ -1,6 +1,6 @@
 # PRD: opinie-goscie (guest feedback page, Gościniec Uniejów)
 
-Status: decisions from the grill with Tomasz on 2026-12-05, plus the merge rule of 2026-12-06. Tomasz can veto each decision.
+Status: decisions from the grill with Tomasz on 2026-12-05, plus the merge rule and the Cursor CLI switch of 2026-12-06. Tomasz can veto each decision.
 Owner bot: the "opinie-goscie" bot. Other bots do not touch this repository.
 Language: English, ASD-STE100, in all artifacts. The guest page text is multilingual (PL, EN, DE, UK).
 
@@ -60,6 +60,7 @@ Less happy guests tell the hotel what was wrong. The hotel sees all answers on a
 | D19 | Merge | From 6 December 2026: Tomasz gave standing merge permission. The loop squash-merges a PR when all 7 required checks are green (format, lint, typecheck, test, build, crap, e2e). The loop never bypasses branch protection and never merges a red PR. If CI stays red after the fix attempts, the PR gets the label `needs-validation` and the loop posts `ci_failed`. Set `AUTO_MERGE=0` to wait for Tomasz again. | Tomasz, 2026-12-06: merge until CI is ready, then merge each PR when it is green. Goal: a proof of concept as soon as possible. |
 | D20 | Issue order | For the fastest proof of concept, the loop takes the guest page first (#2, #3, #4, #5, #6, #7, #8), then #10 (receiver), then #9, #11, #12. #13 and #14 stay last. The current labels and "Blocked by" lines already give this order. | Tomasz, 2026-12-06. |
 | D21 | Publish to Pages | Do not deploy the page to GitHub Pages until Tomasz says to publish it in his own words. Issue #13 has no `Sandcastle` label and is in `SKIP_ISSUES` until then. | Tomasz must say this in his own words. The 2026-12-06 merge permission does not include a publish. |
+| D22 | Loop agents | From 6 December 2026: the loop uses the local Cursor CLI (`agent` / `cursor-agent` on the box) as the only agent (`AGENT_PRIMARY=cursor`). It does not use Cursor cloud agents. Implementer model: `composer-2.5`. Reviewer model: `grok-4.7-high`. The API key is `CURSOR_API_KEY` in `.sandcastle/.env` (gitignored). The 7 CI checks, the CRAP < 6 gate, and auto-merge only when green stay in force. | Tomasz, 2026-12-06: the Claude limit blocked the loop; switch to cheap Cursor CLI models now. |
 | PS1 | Repo name | `tomiwu/opinie-goscie`. | Tomasz. |
 | PS2 | Visibility | PUBLIC, MIT. No guest data, no secrets in the repo. Hotel brand assets (logo) are not under MIT (see README). | Tomasz, round 2: "keep it public". |
 | PS3 | GitHub token | Fine-grained PAT for this repo only (Contents, Issues, Pull requests, Workflows, Administration). Stored in `.sandcastle/.env` (gitignored) on the box. | Tomasz. |

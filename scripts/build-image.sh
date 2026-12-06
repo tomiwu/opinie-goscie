@@ -16,4 +16,4 @@ fi
 podman --cgroup-manager=cgroupfs build --isolation=chroot -t localhost/sandcastle:opinie-goscie \
   --build-arg BASE="$BASE" --build-arg AGENT_UID="$(id -u)" -f .sandcastle/Containerfile .sandcastle
 podman run --rm --userns=keep-id --entrypoint sh localhost/sandcastle:opinie-goscie \
-  -c 'touch /tmp/smoke "$HOME/smoke" && node -v && claude --version && gh --version | head -1 && ls /ms-playwright'
+  -c 'touch /tmp/smoke "$HOME/smoke" && node -v && claude --version && agent --version && gh --version | head -1 && ls /ms-playwright'
