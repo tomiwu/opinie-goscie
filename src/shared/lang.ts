@@ -8,8 +8,8 @@ function primaryTag(tag: string): string {
   return tag.toLowerCase().split("-")[0] ?? "";
 }
 
-function asLang(code: string): Lang | undefined {
-  return SUPPORTED.find((lang) => lang === code);
+function asLang(code: string): Lang | null {
+  return SUPPORTED.find((lang) => lang === code) ?? null;
 }
 
 export function pickLang(languages: readonly string[]): Lang {
@@ -20,18 +20,15 @@ export function pickLang(languages: readonly string[]): Lang {
   return FALLBACK;
 }
 
-function readStorageItem(): string | null {
+function storage(): Storage | null {
   if (typeof localStorage === "undefined") return null;
-  return localStorage.getItem(LANG_STORAGE_KEY);
+  return localStorage;
 }
 
 export function langFromStorage(): Lang | null {
-  const raw = readStorageItem();
-  if (raw === null) return null;
-  return asLang(raw) ?? null;
+  return asLang(storage()?.getItem(LANG_STORAGE_KEY) ?? "");
 }
 
 export function saveLangOverride(lang: Lang): void {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(LANG_STORAGE_KEY, lang);
+  storage()?.setItem(LANG_STORAGE_KEY, lang);
 }

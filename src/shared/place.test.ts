@@ -22,4 +22,9 @@ describe("parsePlace", () => {
     expect(parsePlace("?place=recep tion", places)).toBe("unknown");
     expect(parsePlace("?place=!!!", places)).toBe("unknown");
   });
+
+  it("returns unknown for a prototype name", () => {
+    expect(parsePlace("?place=toString", places)).toBe("unknown");
+    expect(parsePlace("?place=constructor", places)).toBe("unknown");
+  });
 });

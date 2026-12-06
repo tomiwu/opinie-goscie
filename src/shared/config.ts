@@ -23,12 +23,10 @@ export const places: PlacesConfig = {
 
 // TODO(O6): replace with real review URLs from Tomasz.
 export const googleReviewUrl = "https://example.invalid/google-review";
-// TODO(O6): replace with real review URLs from Tomasz.
 export const facebookReviewUrl = "https://example.invalid/facebook-review";
 
 export const showPublicLinksAfterLowScore = true;
 
-const meta = import.meta as ImportMeta & { env?: { VITE_FEEDBACK_ENDPOINT?: string } };
+const meta = import.meta as { env?: { VITE_FEEDBACK_ENDPOINT?: string } };
 
-export const endpoint =
-  typeof meta.env?.VITE_FEEDBACK_ENDPOINT === "string" ? meta.env.VITE_FEEDBACK_ENDPOINT : "";
+export const endpoint = meta.env?.VITE_FEEDBACK_ENDPOINT ?? "";

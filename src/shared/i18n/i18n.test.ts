@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { de } from "./de";
-import { en, type MessageKey } from "./en";
+import { en } from "./en";
 import { t } from "./index";
 import { pl } from "./pl";
 import { uk } from "./uk";
@@ -24,14 +24,6 @@ describe("i18n catalogs", () => {
       for (const [key, value] of Object.entries(catalog)) {
         expect(value.trim().length, `${lang}.${key}`).toBeGreaterThan(0);
       }
-    }
-  });
-
-  it("resolves every key for each language via MessageKey", () => {
-    const keys = Object.keys(en) as MessageKey[];
-    expect(keys.length).toBeGreaterThan(0);
-    for (const key of keys) {
-      expect(en[key].length).toBeGreaterThan(0);
     }
   });
 
