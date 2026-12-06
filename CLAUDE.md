@@ -5,7 +5,7 @@
 - Guest page text: Polish, English, German, Ukrainian, in `src/shared/i18n/` catalogs. Correct diacritics (ą ć ę ł ń ó ś ź ż, ä ö ü ß, Ukrainian Cyrillic). Every key must exist in all 4 languages (a unit test checks it).
 
 ## Product facts (do not change without a PRD decision)
-- Read `docs/PRD.md` sections 4-8. Decisions D1-D19 are fixed.
+- Read `docs/PRD.md` sections 4-8. Decisions D1-D21 are fixed. Do not add a GitHub Pages deploy workflow until issue #13 is unblocked by Tomasz in his own words (D21).
 - No voice memo. No emails. No Google login. No analytics, no trackers, no cookies.
 - Hotel: "Gościniec Uniejów", ul. Sienkiewicza 137, 99-210 Uniejów. Data controller in the GDPR note.
 - Never invent review URLs. Use the placeholders in `src/shared/config.ts` (PRD O6).

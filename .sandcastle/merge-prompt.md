@@ -15,7 +15,7 @@ Files with a conflict:
 3. Run all commands in `.sandcastle/checks.json`. Fix the failures that the merge caused.
 4. Commit the merge with the message `RALPH: #{{ISSUE}} merge {{BASE}}` and a short list of the resolved files.
 
-The host pushes. Nobody but Tomasz merges. Do not edit `docs/PRD.md`, `.sandcastle/` or `.claude/`.
+The host pushes. The host squash-merges when all required checks are green. Do not merge from the sandbox. Do not edit `docs/PRD.md`, `.sandcastle/` or `.claude/`.
 
 When you are done, output:
 

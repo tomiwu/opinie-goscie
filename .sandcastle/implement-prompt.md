@@ -31,7 +31,7 @@ The host writes the full issue (body and comments) to `.sandcastle/context/issue
 - Every function must have CRAP below 6 (`npm run crap`). Put logic in small `.ts` functions with tests. `.svelte` files stay thin.
 - No voice memo, no emails, no login, no trackers. Never invent Google or Facebook review URLs (use the config placeholders).
 - Tests do not use the network. Use fakes, `:memory:` SQLite and invented data. No secrets and no personal data anywhere.
-- The host pushes and opens the PR. Nobody but Tomasz merges. Do not edit `docs/PRD.md`, `.sandcastle/`, `.claude/` or `.cursor/`. Edit `.github/` only when the issue tells you to. If the CI must change, describe the change with `gh issue comment {{ISSUE}}`.
+- The host pushes and opens the PR. The host squash-merges when all required checks are green. Do not merge from the sandbox. Do not edit `docs/PRD.md`, `.sandcastle/`, `.claude/` or `.cursor/`. Edit `.github/` only when the issue tells you to. If the CI must change, describe the change with `gh issue comment {{ISSUE}}`.
 - If you cannot continue, write the reason with `gh issue comment {{ISSUE}}`.
 
 When you are done, output:

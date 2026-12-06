@@ -1,6 +1,6 @@
 # PRD: opinie-goscie (guest feedback page, Gościniec Uniejów)
 
-Status: decisions from the grill with Tomasz on 2026-12-05. Tomasz can veto each decision.
+Status: decisions from the grill with Tomasz on 2026-12-05, plus the merge rule of 2026-12-06. Tomasz can veto each decision.
 Owner bot: the "opinie-goscie" bot. Other bots do not touch this repository.
 Language: English, ASD-STE100, in all artifacts. The guest page text is multilingual (PL, EN, DE, UK).
 
@@ -52,12 +52,14 @@ Less happy guests tell the hotel what was wrong. The hotel sees all answers on a
 | D11 | Where answers go (Q13) | The page POSTs each answer as JSON to ONE configurable endpoint URL (build-time env `VITE_FEEDBACK_ENDPOINT`). v1 includes a small receiver program (`src/receiver/`, Node + SQLite) that Tomasz runs on his local hotel site. It stores answers and serves the dashboard. Personal data stays local; Tomasz deletes it there. When no endpoint is set, TEST MODE keeps answers in browser localStorage only and the page shows a small "test mode" badge. | Default; Tomasz did not answer Q13 yet. Veto allowed. |
 | D12 | Spam protection | Hidden honeypot field in the form + rate limit in the receiver (default 10 answers per IP per hour) + body size limit 8 KB + schema validation. Future option: Cloudflare Turnstile (open item O3). | Default; not answered in the grill. |
 | D13 | GDPR | Short note on the page in each language: the hotel is the data controller, purpose, retention, how to ask for deletion. Contact data only with the consent box ticked. Retention defaults: answers 24 months, contact data 12 months. The receiver has a `purge` command that applies the retention. | Default. Veto allowed. |
-| D14 | Hosting | GitHub Pages (static) for now, deploy from `main` by GitHub Actions. Hosting decision later (open item O2). | Tomasz, round 2. |
+| D14 | Hosting | GitHub Pages (static) for now, deploy from `main` by GitHub Actions. Hosting decision later (open item O2). Do not publish until Tomasz says so in his own words (D21). | Tomasz, round 2, and 2026-12-06. |
 | D15 | Design | Hotel brand from the bot "Strona Hotelu SEO" (repos tomiwu/gosciniec-uniejow-www, tomiwu/gosciniec-design-demo), light theme "Złota godzina". Tokens in section 7. | Tomasz, round 2. |
 | D16 | Stack | Vite 8 + Svelte 5 + TypeScript 6 single-page app (no SvelteKit: one page, no routing). Receiver: Node 26 LTS, built-in `node:sqlite` (no native build), plain `node:http`. One npm package. See ADR 0001. | Default; small and static. |
 | D17 | CI | Jobs: `format`, `lint`, `typecheck`, `test`, `build`, `e2e` (Playwright, star flow in all 4 languages + axe), `crap` (every unit CRAP < 6). All required on `main`. | Tomasz, round 2 + code rules. |
 | D18 | CRAP tool | `@sebassdc/crap4ts` 0.1.1 with vitest v8 coverage, gate `--fail-on-crap 6`, wrapper `scripts/crap.sh` fails on 0 units. Logic lives in `.ts` modules; `.svelte` files stay thin. See ADR 0002. | Already proven in tomiwu/osa and gosciniec-sylwester-gra. |
-| D19 | Merge | The loop opens PRs. It never merges. Tomasz gives the OK, then squash merge with all checks green. | Merge rule in force. |
+| D19 | Merge | From 6 December 2026: Tomasz gave standing merge permission. The loop squash-merges a PR when all 7 required checks are green (format, lint, typecheck, test, build, crap, e2e). The loop never bypasses branch protection and never merges a red PR. If CI stays red after the fix attempts, the PR gets the label `needs-validation` and the loop posts `ci_failed`. Set `AUTO_MERGE=0` to wait for Tomasz again. | Tomasz, 2026-12-06: merge until CI is ready, then merge each PR when it is green. Goal: a proof of concept as soon as possible. |
+| D20 | Issue order | For the fastest proof of concept, the loop takes the guest page first (#2, #3, #4, #5, #6, #7, #8), then #10 (receiver), then #9, #11, #12. #13 and #14 stay last. The current labels and "Blocked by" lines already give this order. | Tomasz, 2026-12-06. |
+| D21 | Publish to Pages | Do not deploy the page to GitHub Pages until Tomasz says to publish it in his own words. Issue #13 has no `Sandcastle` label and is in `SKIP_ISSUES` until then. | Tomasz must say this in his own words. The 2026-12-06 merge permission does not include a publish. |
 | PS1 | Repo name | `tomiwu/opinie-goscie`. | Tomasz. |
 | PS2 | Visibility | PUBLIC, MIT. No guest data, no secrets in the repo. Hotel brand assets (logo) are not under MIT (see README). | Tomasz, round 2: "keep it public". |
 | PS3 | GitHub token | Fine-grained PAT for this repo only (Contents, Issues, Pull requests, Workflows, Administration). Stored in `.sandcastle/.env` (gitignored) on the box. | Tomasz. |
@@ -137,7 +139,7 @@ The receiver rejects an answer with contact data and `contactConsent: false`.
 ## 11. Open items
 
 - O1 Dashboard login (own logins, not Google). v1: receiver on localhost / hotel LAN only, optional `DASHBOARD_TOKEN` env as a simple guard.
-- O2 Final hosting (GitHub Pages now). Enable Pages in repo settings (source: GitHub Actions).
+- O2 Final hosting (GitHub Pages now). Enable Pages in repo settings (source: GitHub Actions). Do not run issue #13 until Tomasz says to publish in his own words (D21).
 - O3 Cloudflare Turnstile as stronger spam protection.
 - O4 HTTPS address for the receiver (example: Cloudflare Tunnel or Tailscale Funnel on the hotel machine).
 - O5 Dark theme.
