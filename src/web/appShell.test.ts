@@ -3,16 +3,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
-import { endpoint, HOTEL_NAME } from "../shared/config";
+import { HOTEL_NAME } from "../shared/config";
+import { endpoint } from "./feedbackEndpoint";
 import { t } from "../shared/i18n/index";
 import { LANG_STORAGE_KEY } from "../shared/lang";
 import App from "./App.svelte";
 import { publicUrl } from "./publicUrl";
 
-vi.mock("../shared/config", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../shared/config")>();
-  return { ...actual, endpoint: "" };
-});
+vi.mock("./feedbackEndpoint", () => ({ endpoint: "" }));
 
 afterEach(() => {
   cleanup();

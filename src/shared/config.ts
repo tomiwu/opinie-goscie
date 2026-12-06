@@ -26,7 +26,3 @@ export const googleReviewUrl = "https://example.invalid/google-review";
 export const facebookReviewUrl = "https://example.invalid/facebook-review";
 
 export const showPublicLinksAfterLowScore = true;
-
-const meta = import.meta as { env?: { VITE_FEEDBACK_ENDPOINT?: string } };
-
-export const endpoint = meta.env?.VITE_FEEDBACK_ENDPOINT ?? "";

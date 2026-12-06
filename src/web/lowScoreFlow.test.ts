@@ -11,10 +11,7 @@ import App from "./App.svelte";
 import { HONEYPOT_FIELD_NAME } from "./honeypot";
 import { TEST_ANSWERS_KEY } from "./send";
 
-vi.mock("../shared/config", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../shared/config")>();
-  return { ...actual, endpoint: "" };
-});
+vi.mock("./feedbackEndpoint", () => ({ endpoint: "" }));
 
 const LANGS: readonly Lang[] = ["pl", "en", "de", "uk"];
 

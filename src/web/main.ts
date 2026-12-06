@@ -1,4 +1,4 @@
-import { endpoint } from "../shared/config";
+import { endpoint } from "./feedbackEndpoint";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import { flushQueue } from "./send";
