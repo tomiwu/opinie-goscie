@@ -27,7 +27,8 @@ export const de = {
   categoryOther: "Sonstiges",
   detailsLabel: "Details (optional)",
   contactLabel: "Telefon oder E-Mail (optional)",
-  consentText: "Ich bin einverstanden, dass das Hotel mich zu diesem Feedback kontaktiert.",
+  consentText:
+    "Ich bin einverstanden, dass das Hotel mich zu diesem Feedback kontaktiert. Ich habe den Datenschutzhinweis unten gelesen.",
   sendButton: "Senden",
   backToStars: "Zurück zu den Sternen",
   reviewGoogle: "Bewertung bei Google schreiben",

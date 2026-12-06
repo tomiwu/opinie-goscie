@@ -4,11 +4,14 @@
     backToStars,
     initialFlowState,
     selectStars,
+    showSmallPublicLinks,
     submitMid,
     type FlowState,
+    type LowSubmit,
     type StarRating,
   } from "../shared/flow";
   import { saveLangOverride, type Lang } from "../shared/lang";
+  import { showPublicLinksAfterLowScore } from "../shared/config";
   import { t } from "../shared/i18n";
   import { parsePlace } from "../shared/place";
   import { applyHtmlLang } from "./htmlLang";
@@ -18,8 +21,11 @@
   import { publicUrl } from "./publicUrl";
   import StarPicker from "./StarPicker.svelte";
   import MidScoreForm from "./MidScoreForm.svelte";
+  import LowScoreForm from "./LowScoreForm.svelte";
   import PublicReviewChoice from "./PublicReviewChoice.svelte";
+  import SmallPublicLinks from "./SmallPublicLinks.svelte";
   import ThanksDone from "./ThanksDone.svelte";
+  import { completeLowScoreSubmit } from "./lowScoreSubmit";
   import { dispatchFlowAnswer } from "./dispatchAnswer";
   import { completePublicChoice } from "./publicReviewHandler";
   import { thanksMessageKey } from "./thanksMessage";
@@ -35,6 +41,7 @@
   const inTestMode = endpoint.length === 0;
   const flowCtx = $derived({ place: placeId, lang });
   const thanksKey = $derived(thanksMessageKey(flow));
+  const showLowPublicLinks = $derived(showSmallPublicLinks(flow, { showPublicLinksAfterLowScore }));
 
   $effect(() => {
     applyHtmlLang(lang);
@@ -57,6 +64,12 @@
     const next = submitMid(flow, fields);
     flow = next;
     await dispatchFlowAnswer(next, flowCtx, localStorage);
+  }
+
+  async function onLowSubmit(fields: LowSubmit, honeypot: string): Promise<void> {
+    await completeLowScoreSubmit(flow, fields, honeypot, flowCtx, localStorage, (next) => {
+      flow = next;
+    });
   }
 
   function onPublicChoose(choice: Exclude<PublicChoice, null>): void {
@@ -93,10 +106,15 @@
       />
     {:else if flow.step === "mid"}
       <MidScoreForm {lang} onSubmit={onMidSubmit} onBack={onBackToStars} />
+    {:else if flow.step === "low"}
+      <LowScoreForm {lang} onSubmit={onLowSubmit} onBack={onBackToStars} />
     {:else if flow.step === "high"}
       <PublicReviewChoice {lang} {thanksKey} onChoose={onPublicChoose} onBack={onBackToStars} />
     {:else if flow.step === "thanks"}
       <ThanksDone {lang} messageKey={thanksKey} />
+      {#if showLowPublicLinks}
+        <SmallPublicLinks {lang} />
+      {/if}
     {/if}
   </main>
 
