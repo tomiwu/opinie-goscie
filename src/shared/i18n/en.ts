@@ -25,7 +25,8 @@ export const en = {
   categoryOther: "Other",
   detailsLabel: "Details (optional)",
   contactLabel: "Phone or email (optional)",
-  consentText: "I agree that the hotel may contact me about this feedback.",
+  consentText:
+    "I agree that the hotel may contact me about this feedback. I have read the data protection note below.",
   sendButton: "Send",
   backToStars: "Back to stars",
   reviewGoogle: "Post a review on Google",
