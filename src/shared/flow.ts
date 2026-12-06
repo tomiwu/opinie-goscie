@@ -110,7 +110,9 @@ export function choosePublic(state: FlowState, choice: "google" | "facebook"): F
 }
 
 export function backToStars(state: FlowState): FlowState {
-  if (state.step === "mid" || state.step === "low") return initialFlowState();
+  if (state.step === "mid" || state.step === "low" || state.step === "high") {
+    return initialFlowState();
+  }
   return state;
 }
 

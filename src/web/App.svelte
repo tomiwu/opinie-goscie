@@ -1,6 +1,13 @@
 <script lang="ts">
   import { endpoint, HOTEL_NAME, places } from "../shared/config";
-  import { initialFlowState, selectStars, type FlowState, type StarRating } from "../shared/flow";
+  import {
+    backToStars,
+    initialFlowState,
+    selectStars,
+    submitMid,
+    type FlowState,
+    type StarRating,
+  } from "../shared/flow";
   import { saveLangOverride, type Lang } from "../shared/lang";
   import { t } from "../shared/i18n";
   import { parsePlace } from "../shared/place";
@@ -10,6 +17,13 @@
   import { resolveInitialLang } from "./langResolve";
   import { publicUrl } from "./publicUrl";
   import StarPicker from "./StarPicker.svelte";
+  import MidScoreForm from "./MidScoreForm.svelte";
+  import PublicReviewChoice from "./PublicReviewChoice.svelte";
+  import ThanksDone from "./ThanksDone.svelte";
+  import { dispatchFlowAnswer } from "./dispatchAnswer";
+  import { completePublicChoice } from "./publicReviewHandler";
+  import { thanksMessageKey } from "./thanksMessage";
+  import type { PublicChoice } from "../shared/answer";
 
   const logoSrc = publicUrl(import.meta.env.BASE_URL, "brand/logo.svg");
   let lang = $state<Lang>(resolveInitialLang(navigator.languages));
@@ -19,6 +33,8 @@
   const placeLabel = $derived(placeDisplayLabel(placeId, lang, places));
   const showStars = $derived(flow.step === "stars");
   const inTestMode = endpoint.length === 0;
+  const flowCtx = $derived({ place: placeId, lang });
+  const thanksKey = $derived(thanksMessageKey(flow));
 
   $effect(() => {
     applyHtmlLang(lang);
@@ -31,6 +47,22 @@
 
   function onSelectStars(stars: StarRating): void {
     flow = selectStars(flow, stars);
+  }
+
+  function onBackToStars(): void {
+    flow = backToStars(flow);
+  }
+
+  async function onMidSubmit(fields: { midText: string; room: string }): Promise<void> {
+    const next = submitMid(flow, fields);
+    flow = next;
+    await dispatchFlowAnswer(next, flowCtx, localStorage);
+  }
+
+  function onPublicChoose(choice: Exclude<PublicChoice, null>): void {
+    completePublicChoice(flow, choice, flowCtx, localStorage, (next) => {
+      flow = next;
+    });
   }
 </script>
 
@@ -59,6 +91,12 @@
         groupLabel={t(lang, "questionStay")}
         onSelect={onSelectStars}
       />
+    {:else if flow.step === "mid"}
+      <MidScoreForm {lang} onSubmit={onMidSubmit} onBack={onBackToStars} />
+    {:else if flow.step === "high"}
+      <PublicReviewChoice {lang} {thanksKey} onChoose={onPublicChoose} onBack={onBackToStars} />
+    {:else if flow.step === "thanks"}
+      <ThanksDone {lang} messageKey={thanksKey} />
     {/if}
   </main>
 

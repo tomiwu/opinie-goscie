@@ -29,6 +29,7 @@ export const de = {
   contactLabel: "Telefon oder E-Mail (optional)",
   consentText: "Ich bin einverstanden, dass das Hotel mich zu diesem Feedback kontaktiert.",
   sendButton: "Senden",
+  backToStars: "Zurück zu den Sternen",
   reviewGoogle: "Bewertung bei Google schreiben",
   reviewFacebook: "Bewertung auf Facebook schreiben",
   publicLinkHint: "Sie können auch eine öffentliche Bewertung abgeben:",
