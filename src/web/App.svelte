@@ -1,18 +1,69 @@
 <script lang="ts">
-  import { HOTEL_NAME } from "../shared/config";
+  import { endpoint, places } from "../shared/config";
+  import { initialFlowState, selectStars, type FlowState, type StarRating } from "../shared/flow";
+  import { saveLangOverride, type Lang } from "../shared/lang";
+  import { t } from "../shared/i18n";
+  import { parsePlace } from "../shared/place";
+  import { applyHtmlLang } from "./htmlLang";
+  import LangSwitch from "./LangSwitch.svelte";
+  import { placeDisplayLabel } from "./placeLabel";
+  import { resolveInitialLang } from "./langResolve";
+  import StarPicker from "./StarPicker.svelte";
+
+  let lang = $state<Lang>(resolveInitialLang(navigator.languages));
+  let flow = $state<FlowState>(initialFlowState());
+
+  const placeId = parsePlace(window.location.search, places);
+  const placeLabel = $derived(placeDisplayLabel(placeId, lang, places));
+  const showStars = $derived(flow.step === "stars");
+  const inTestMode = endpoint.length === 0;
+
+  $effect(() => {
+    applyHtmlLang(lang);
+  });
+
+  function setLang(next: Lang): void {
+    lang = next;
+    saveLangOverride(next);
+  }
+
+  function onSelectStars(stars: StarRating): void {
+    flow = selectStars(flow, stars);
+  }
 </script>
 
-<main>
-  <h1>{HOTEL_NAME}</h1>
-</main>
+<div class="page">
+  <header class="page-header">
+    <div class="page-header-top">
+      <a class="logo-link" href="https://www.gosciniecuniejow.pl/" rel="noopener noreferrer">
+        <img src="/brand/logo.svg" alt="Gościniec Uniejów" width="160" height="80" />
+      </a>
+      <LangSwitch value={lang} onChange={setLang} />
+    </div>
+    <h1 class="page-title">{t(lang, "questionStay")}</h1>
+    {#if placeLabel}
+      <p class="place-label">{placeLabel}</p>
+    {/if}
+  </header>
 
-<style>
-  main {
-    padding: 1.5rem;
-  }
+  <main class="page-main">
+    {#if inTestMode}
+      <p class="test-badge" role="status">{t(lang, "testModeBadge")}</p>
+    {/if}
+    {#if showStars}
+      <StarPicker
+        {lang}
+        value={flow.stars}
+        groupLabel={t(lang, "questionStay")}
+        onSelect={onSelectStars}
+      />
+    {/if}
+  </main>
 
-  h1 {
-    font-family: var(--serif);
-    font-weight: 500;
-  }
-</style>
+  <footer class="page-footer">
+    <details class="gdpr-details">
+      <summary>{t(lang, "gdprSummary")}</summary>
+      <p>{t(lang, "gdprNote")}</p>
+    </details>
+  </footer>
+</div>

@@ -1,0 +1,184 @@
+/* Brand tokens: docs/PRD.md section 7. */
+@font-face {
+  font-family: "Fraunces";
+  font-weight: 500;
+  font-display: optional;
+  src: url("/fonts/fraunces-500.woff2") format("woff2");
+}
+
+:root {
+  --paper: #fbf7ef;
+  --surface: #f3ebdd;
+  --card: #ffffff;
+  --ink: #1f1a14;
+  --muted: #5c5245;
+  --gold: #d6a317;
+  --gold-text: #7a5a0a;
+  --on-gold: #1f1a14;
+  --link: #1f5f86;
+  --focus: #1f5f86;
+  --line: #d9cdb8;
+  --control: #7d705b;
+  --night: #0e1a22;
+  --night-text: #f2eee6;
+  --serif: "Fraunces", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --target-min: 44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.5;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+.page-header {
+  background: var(--night);
+  color: var(--night-text);
+  padding: 1rem 1.25rem;
+}
+
+.page-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.logo-link {
+  display: block;
+  flex: 0 1 10rem;
+  min-width: 0;
+}
+
+.logo-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+
+.lang-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
+.lang-btn {
+  min-width: var(--target-min);
+  min-height: calc(var(--target-min) * 0.65);
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--night-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.lang-btn[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--on-gold);
+  border-color: var(--gold);
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.page-title {
+  margin: 1rem 0 0.25rem;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.page-header .place-label {
+  margin: 0;
+  color: color-mix(in srgb, var(--night-text) 82%, transparent);
+  font-size: 0.9375rem;
+}
+
+.page-main {
+  flex: 1;
+  padding: 1.25rem;
+}
+
+.test-badge {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--gold-text);
+  font-size: 0.8125rem;
+  border: 1px solid var(--line);
+}
+
+.page-footer {
+  padding: 1rem 1.25rem 1.5rem;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.gdpr-details summary {
+  cursor: pointer;
+  color: var(--link);
+  min-height: var(--target-min);
+  display: flex;
+  align-items: center;
+}
+
+.gdpr-details summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.gdpr-details p {
+  margin: 0.75rem 0 0;
+}
