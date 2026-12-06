@@ -9,12 +9,11 @@
   type Props = {
     lang: Lang;
     thanksKey: MessageKey;
-    showBack: boolean;
     onChoose: (choice: Exclude<PublicChoice, null>) => void;
     onBack: () => void;
   };
 
-  let { lang, thanksKey, showBack, onChoose, onBack }: Props = $props();
+  let { lang, thanksKey, onChoose, onBack }: Props = $props();
 
   function onLinkClick(choice: Exclude<PublicChoice, null>, event: MouseEvent): void {
     event.preventDefault();
@@ -22,9 +21,7 @@
   }
 </script>
 
-{#if showBack}
-  <BackToStarsButton {lang} {onBack} />
-{/if}
+<BackToStarsButton {lang} {onBack} />
 
 <h2 class="thanks-heading">{t(lang, thanksKey)}</h2>
 

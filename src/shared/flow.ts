@@ -116,10 +116,6 @@ export function backToStars(state: FlowState): FlowState {
   return state;
 }
 
-export function showBackToStars(state: FlowState): boolean {
-  return state.step === "mid" || state.step === "low" || state.step === "high";
-}
-
 export function showSmallPublicLinks(state: FlowState, config: FlowConfig): boolean {
   return state.step === "thanks" && isLowScore(state.stars) && config.showPublicLinksAfterLowScore;
 }

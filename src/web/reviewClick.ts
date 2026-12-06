@@ -6,7 +6,6 @@ export function reviewUrl(choice: Exclude<PublicChoice, null>): string {
   return choice === "google" ? googleReviewUrl : facebookReviewUrl;
 }
 
-/** 5-star answers are sent when the guest picks a public link. 4-star answers are sent on "Send" only. */
 export function sendOnPublicClick(stars: StarRating | null): boolean {
   return stars === 5;
 }

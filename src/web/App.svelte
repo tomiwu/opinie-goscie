@@ -4,7 +4,6 @@
     backToStars,
     initialFlowState,
     selectStars,
-    showBackToStars,
     submitMid,
     type FlowState,
     type StarRating,
@@ -22,7 +21,7 @@
   import PublicReviewChoice from "./PublicReviewChoice.svelte";
   import ThanksDone from "./ThanksDone.svelte";
   import { dispatchFlowAnswer } from "./dispatchAnswer";
-  import { afterPublicChoice, applyPublicChoice, openReviewUrl } from "./publicReviewHandler";
+  import { completePublicChoice } from "./publicReviewHandler";
   import { thanksMessageKey } from "./thanksMessage";
   import type { PublicChoice } from "../shared/answer";
 
@@ -60,10 +59,10 @@
     await dispatchFlowAnswer(next, flowCtx, localStorage);
   }
 
-  async function onPublicChoose(choice: Exclude<PublicChoice, null>): Promise<void> {
-    const result = applyPublicChoice(flow, choice);
-    flow = await afterPublicChoice(result, flowCtx, localStorage);
-    openReviewUrl(result.url);
+  function onPublicChoose(choice: Exclude<PublicChoice, null>): void {
+    completePublicChoice(flow, choice, flowCtx, localStorage, (next) => {
+      flow = next;
+    });
   }
 </script>
 
@@ -95,15 +94,7 @@
     {:else if flow.step === "mid"}
       <MidScoreForm {lang} onSubmit={onMidSubmit} onBack={onBackToStars} />
     {:else if flow.step === "high"}
-      <PublicReviewChoice
-        {lang}
-        {thanksKey}
-        showBack={showBackToStars(flow)}
-        onChoose={(choice) => {
-          void onPublicChoose(choice);
-        }}
-        onBack={onBackToStars}
-      />
+      <PublicReviewChoice {lang} {thanksKey} onChoose={onPublicChoose} onBack={onBackToStars} />
     {:else if flow.step === "thanks"}
       <ThanksDone {lang} messageKey={thanksKey} />
     {/if}
