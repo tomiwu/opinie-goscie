@@ -13,7 +13,7 @@ export async function completeLowScoreSubmit(
 ): Promise<void> {
   const next = submitLow(state, fields);
   commit(next);
-  if (!isHoneypotFilled(honeypot)) {
+  if (next !== state && !isHoneypotFilled(honeypot)) {
     await dispatchFlowAnswer(next, ctx, storage);
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryLabelKey, toggleCategory } from "./lowScoreCategories";
+import { categoryLabelKey, withCategory } from "./lowScoreCategories";
 
 describe("low score categories", () => {
   it("maps each category to an i18n key", () => {
@@ -7,9 +7,14 @@ describe("low score categories", () => {
     expect(categoryLabelKey("noise")).toBe("categoryNoise");
   });
 
-  it("adds and removes categories", () => {
-    expect(toggleCategory([], "room")).toEqual(["room"]);
-    expect(toggleCategory(["room"], "staff")).toEqual(["room", "staff"]);
-    expect(toggleCategory(["room", "staff"], "room")).toEqual(["staff"]);
+  it("adds and removes a category from the checkbox", () => {
+    expect(withCategory([], "room", true)).toEqual(["room"]);
+    expect(withCategory(["room"], "staff", true)).toEqual(["room", "staff"]);
+    expect(withCategory(["room", "staff"], "room", false)).toEqual(["staff"]);
+  });
+
+  it("keeps the same categories when the checkbox already matches", () => {
+    expect(withCategory(["room"], "room", true)).toEqual(["room"]);
+    expect(withCategory(["room"], "staff", false)).toEqual(["room"]);
   });
 });

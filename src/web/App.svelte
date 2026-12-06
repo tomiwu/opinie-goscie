@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { endpoint, HOTEL_NAME, places } from "../shared/config";
+  import { endpoint, HOTEL_NAME, places, showPublicLinksAfterLowScore } from "../shared/config";
   import {
     backToStars,
     initialFlowState,
@@ -11,7 +11,6 @@
     type StarRating,
   } from "../shared/flow";
   import { saveLangOverride, type Lang } from "../shared/lang";
-  import { showPublicLinksAfterLowScore } from "../shared/config";
   import { t } from "../shared/i18n";
   import { parsePlace } from "../shared/place";
   import { applyHtmlLang } from "./htmlLang";

@@ -16,12 +16,13 @@ export function categoryLabelKey(category: AnswerCategory): MessageKey {
   return LABEL_KEYS[category];
 }
 
-export function toggleCategory(
+export function withCategory(
   selected: readonly AnswerCategory[],
   category: AnswerCategory,
+  checked: boolean,
 ): AnswerCategory[] {
-  if (selected.includes(category)) {
-    return selected.filter((item) => item !== category);
-  }
-  return [...selected, category];
+  const has = selected.includes(category);
+  if (has === checked) return selected.slice();
+  if (checked) return [...selected, category];
+  return selected.filter((item) => item !== category);
 }

@@ -32,6 +32,12 @@ test("1-3 star form works in every language and has no axe violations", async ({
 
   await page.getByRole("radio", { name: t("en", "starAria2") }).click();
   await expectMinTap(page.locator("label.chip").first());
+  await page.getByRole("button", { name: t("en", "backToStars") }).focus();
+  await page.keyboard.press("Tab");
+  const roomChip = page.locator("label.chip").first();
+  await expect(page.getByRole("checkbox", { name: t("en", "categoryRoom") })).toBeFocused();
+  await expect(roomChip).toHaveCSS("outline-style", "solid");
+  await expect(roomChip).toHaveCSS("outline-color", "rgb(31, 95, 134)");
   await expect(page.getByLabel(t("en", "detailsLabel"))).toHaveAttribute(
     "maxlength",
     String(MAX_DETAILS),
@@ -77,8 +83,11 @@ test("1-3 star form works in every language and has no axe violations", async ({
 
   await page.goto("/");
   await page.getByRole("radio", { name: t("en", "starAria3") }).click();
-  await page.locator(`input[name="${HONEYPOT_FIELD_NAME}"]`).fill("bot");
+  const storedBefore = await page.evaluate(() => localStorage.getItem("og-test-answers"));
+  await page.locator(`input[name="${HONEYPOT_FIELD_NAME}"]`).fill("   ");
   await page.getByRole("button", { name: t("en", "sendButton") }).click();
   await expect(page.getByRole("heading", { level: 2, name: t("en", "thanksLow") })).toBeVisible();
+  const storedAfter = await page.evaluate(() => localStorage.getItem("og-test-answers"));
+  expect(storedAfter).toBe(storedBefore);
   await expectNoAxe(page);
 });

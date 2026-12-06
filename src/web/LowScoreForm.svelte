@@ -4,9 +4,9 @@
   import type { LowSubmit } from "../shared/flow";
   import { t } from "../shared/i18n";
   import BackToStarsButton from "./BackToStarsButton.svelte";
-  import { contactForSubmit, isContactDisabled } from "./contactField";
+  import { contactForSubmit } from "./contactField";
   import { HONEYPOT_FIELD_NAME } from "./honeypot";
-  import { categoryLabelKey, LOW_SCORE_CATEGORIES, toggleCategory } from "./lowScoreCategories";
+  import { categoryLabelKey, LOW_SCORE_CATEGORIES, withCategory } from "./lowScoreCategories";
 
   type Props = {
     lang: Lang;
@@ -23,12 +23,8 @@
   let contactConsent = $state(false);
   let honeypot = $state("");
 
-  const contactDisabled = $derived(isContactDisabled(contactConsent));
-
   function onCategoryChange(category: AnswerCategory, checked: boolean): void {
-    const has = categories.includes(category);
-    if (checked === has) return;
-    categories = toggleCategory(categories, category);
+    categories = withCategory(categories, category, checked);
   }
 
   function submit(event: Event): void {
@@ -86,7 +82,7 @@
     inputmode="text"
     maxlength={MAX_CONTACT}
     bind:value={contact}
-    disabled={contactDisabled}
+    disabled={!contactConsent}
   />
 
   <label class="consent-label">
@@ -150,6 +146,11 @@
     margin: 0;
     opacity: 0;
     cursor: pointer;
+  }
+
+  .chip:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
   .field-label {

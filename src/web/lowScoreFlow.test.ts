@@ -101,6 +101,17 @@ describe("low score flow", () => {
     expect(readTestAnswers()).toHaveLength(0);
   });
 
+  it("shows thanks but does not send when the honeypot is only spaces", async () => {
+    const { container, getByRole } = await openLowForm();
+    const honeypot = container.querySelector(`input[name="${HONEYPOT_FIELD_NAME}"]`);
+    await fireEvent.input(honeypot as HTMLInputElement, { target: { value: "   " } });
+    await fireEvent.click(getByRole("button", { name: t("en", "sendButton") }));
+    await waitFor(() => {
+      expect(getByRole("heading", { level: 2, name: t("en", "thanksLow") })).toBeTruthy();
+    });
+    expect(readTestAnswers()).toHaveLength(0);
+  });
+
   it("uses 44 px chips and field limits", async () => {
     const { getByLabelText, getByRole } = await openLowForm();
     const chip = getByRole("checkbox", { name: t("en", "categoryRoom") }).closest("label");

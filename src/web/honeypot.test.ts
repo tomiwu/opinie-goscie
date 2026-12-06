@@ -6,13 +6,13 @@ describe("honeypot", () => {
     expect(HONEYPOT_FIELD_NAME).toBe("website");
   });
 
-  it("is empty for blank honeypot values", () => {
+  it("is empty only when the field has no value", () => {
     expect(isHoneypotFilled("")).toBe(false);
-    expect(isHoneypotFilled("  ")).toBe(false);
   });
 
-  it("detects a filled honeypot", () => {
+  it("detects any value, including spaces", () => {
     expect(isHoneypotFilled("spam")).toBe(true);
+    expect(isHoneypotFilled(" ")).toBe(true);
     expect(isHoneypotFilled("  bot  ")).toBe(true);
   });
 });
