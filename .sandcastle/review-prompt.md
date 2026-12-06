@@ -34,6 +34,6 @@ The full diff is in `.sandcastle/context/review-diff.patch` (git-ignored). Below
 
 If all criteria are met, there is no bug and the code is clean, do not commit.
 
-The host pushes and opens the PR. Nobody but Tomasz merges. Do not edit `docs/PRD.md`, `.sandcastle/` or `.claude/`. Edit `.github/` only when the issue tells you to.
+The host pushes and opens the PR. The host squash-merges when all required checks are green. Do not merge from the sandbox. Do not edit `docs/PRD.md`, `.sandcastle/` or `.claude/`. Edit `.github/` only when the issue tells you to.
 
 Once complete, output <promise>COMPLETE</promise>.

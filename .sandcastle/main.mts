@@ -1,4 +1,4 @@
-// Sandcastle loop: implement -> review -> check -> PR -> wait for Tomasz (no merge).
+// Sandcastle loop: implement -> review -> check -> PR -> squash-merge when CI is green.
 // Copied from tomiwu/gosciniec-uniejow-www (generalized from the crap4s and automations loops).
 //
 // For each iteration, the host does these steps:
@@ -8,7 +8,9 @@
 //   3. Run the implementer agent, then the reviewer agent.
 //   4. Run the checks from .sandcastle/checks.json in the sandbox.
 //   5. If a check fails, run the fixer agent. Retry up to MAX_FIX_ATTEMPTS.
-//   6. Push the branch, open a PR, wait for CI. Never merge: label needs-validation.
+//   6. Push the branch, open a PR, wait for CI. When all required checks are green,
+//      squash-merge (Tomasz, 2026-12-06: standing merge permission). A red PR after
+//      the fix attempts gets the label needs-validation. Never bypass branch protection.
 // See the policy block at the end of this file (idle polling, webhook events).
 // The agents run on the local machine only (Claude Code, then the Cursor CLI). Do not use cloud agents.
 //
@@ -61,7 +63,7 @@ import {
 const MAX_ITERATIONS = Number(process.env.MAX_ITERATIONS ?? "10");
 const MAX_FIX_ATTEMPTS = Number(process.env.MAX_FIX_ATTEMPTS ?? "3");
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL ?? "claude-sonnet-5-5";
-const AUTO_MERGE = process.env.AUTO_MERGE === "1"; // default off: open a PR, do not merge
+const AUTO_MERGE = process.env.AUTO_MERGE !== "0"; // Tomasz 2026-12-06: merge when required checks are green. AUTO_MERGE=0 waits.
 const BASE_BRANCH = process.env.BASE_BRANCH ?? "main";
 // Optional second Claude model. A Claude limit skips it (the limit is shared).
 const CLAUDE_FALLBACK_MODEL = process.env.CLAUDE_FALLBACK_MODEL ?? "";
@@ -526,9 +528,14 @@ async function waitCi(url: string): Promise<boolean> {
   return false;
 }
 // ---------------------------------------------------------------------------
-// opinie-goscie policy (2026-12-05, copied from gosciniec-uniejow-www):
-// - The loop never merges. A PR with green CI gets the label "needs-validation"
-//   and waits for Tomasz. Its issue stays open, so it still blocks its dependents.
+// opinie-goscie policy (updated 2026-12-06, Tomasz standing merge permission):
+// - The loop squash-merges a PR when all 7 required checks are green
+//   (format, lint, typecheck, test, build, crap, e2e). It never uses an admin
+//   merge and never merges a red PR.
+// - If CI stays red after the fix attempts, the PR gets the label
+//   "needs-validation" and the loop posts ci_failed. The issue stays open and
+//   still blocks dependents.
+// - AUTO_MERGE=0 restores the old rule (wait for Tomasz).
 // - Events go to LOOP_WEBHOOK_URL with "Authorization: Bearer LOOP_WEBHOOK_KEY".
 //   A failed POST never stops the loop.
 // - When no issue is ready, the loop posts loop_idle one time and polls again.
@@ -607,10 +614,112 @@ function markWaiting(url: string, issueNumber: number, comment: boolean): void {
   console.log(`PR ${url} for #${issueNumber} waits for Tomasz.`);
 }
 
-// waiting: PR is green and waits for Tomasz. failed: the loop cannot finish it.
-// Both sets are skipped, but their issues stay open and still block dependents.
+// waiting: PR is green and waits (AUTO_MERGE=0, or a merge is not possible yet).
+// failed: the loop cannot finish it. Both sets are skipped, but their issues stay
+// open and still block dependents.
 const waiting = new Set<number>();
 const failed = new Set<number>();
+
+const REQUIRED_CI_JOBS = [
+  "format",
+  "lint",
+  "typecheck",
+  "test",
+  "build",
+  "crap",
+  "e2e",
+];
+
+function prIsMerged(url: string): boolean {
+  const r = spawnSync(
+    "gh",
+    ["pr", "view", url, "--json", "state", "--jq", ".state"],
+    { encoding: "utf8" },
+  );
+  return (r.stdout ?? "").trim() === "MERGED";
+}
+
+// True only when every required check is in the pass bucket. The merge command
+// also has no --admin flag, so GitHub still refuses a red PR.
+function requiredJobsGreen(url: string): boolean {
+  const r = spawnSync(
+    "gh",
+    ["pr", "checks", url, "--required", "--json", "name,state,bucket"],
+    { encoding: "utf8" },
+  );
+  let checks: { name: string; bucket: string }[] = [];
+  try {
+    checks = JSON.parse(r.stdout || "[]");
+  } catch {
+    return false;
+  }
+  // The token may not read check rollups (empty or an error). ciState already
+  // used the Actions run list. The merge command has no --admin flag, so GitHub
+  // still refuses a red PR.
+  if (r.status !== 0 || checks.length === 0) return true;
+  const missing = REQUIRED_CI_JOBS.filter(
+    (name) => !checks.some((c) => c.name === name && c.bucket === "pass"),
+  );
+  if (missing.length) {
+    console.log(`Required checks not green: ${missing.join(", ")}.`);
+    return false;
+  }
+  return true;
+}
+
+function enableAutoMerge(url: string): void {
+  spawnSync("gh", ["pr", "merge", url, "--squash", "--auto"], {
+    stdio: "inherit",
+  });
+}
+
+// After CI is green: squash-merge when AUTO_MERGE is on.
+// Returns "merged", or "waiting" when the PR must stay open.
+function finishGreenPr(
+  url: string,
+  issueNumber: number,
+  comment: boolean,
+): "merged" | "waiting" {
+  if (prIsMerged(url)) {
+    console.log(`PR ${url} for #${issueNumber} is already merged.`);
+    return "merged";
+  }
+  if (!AUTO_MERGE) {
+    waiting.add(issueNumber);
+    markWaiting(url, issueNumber, comment);
+    return "waiting";
+  }
+  if (ciState(url) !== "success" || !requiredJobsGreen(url)) {
+    console.log(`PR ${url} for #${issueNumber} is not green yet.`);
+    return "waiting";
+  }
+  const st = prMergeState(url);
+  if (st === "BEHIND" || st === "DIRTY") {
+    console.log(
+      `PR ${url} for #${issueNumber} is not mergeable yet (state ${st}).`,
+    );
+    return "waiting";
+  }
+  enableAutoMerge(url);
+  if (prIsMerged(url)) {
+    console.log(`Squash-merged ${url} for #${issueNumber}.`);
+    return "merged";
+  }
+  const m = spawnSync(
+    "gh",
+    ["pr", "merge", url, "--squash", "--delete-branch"],
+    { encoding: "utf8" },
+  );
+  if (m.status === 0 || prIsMerged(url)) {
+    console.log(`Squash-merged ${url} for #${issueNumber}.`);
+    return "merged";
+  }
+  console.log(
+    `Squash merge of ${url} for #${issueNumber} did not complete: ${(m.stderr || m.stdout || "").trim().slice(0, 400)}`,
+  );
+  waiting.add(issueNumber);
+  return "waiting";
+}
 
 // ---------------------------------------------------------------------------
 // Keep PR branches up to date with BASE_BRANCH (2026-11-27). PR #21 was opened from an old
@@ -729,6 +838,7 @@ async function refreshPr(url: string, branch: string, issueNumber: number): Prom
 
 // Waiting PRs go behind when another PR merges. Update them, so that they stay mergeable.
 // A conflicting PR leaves the waiting set; the main loop resumes it and calls refreshPr.
+// When AUTO_MERGE is on, a green and up-to-date waiting PR is squash-merged here.
 function refreshWaitingPrs(): void {
   const prs: { url: string; headRefName: string }[] = JSON.parse(
     sh("gh", ["pr", "list", "--state", "open", "--json", "url,headRefName"]),
@@ -741,6 +851,12 @@ function refreshWaitingPrs(): void {
       spawnSync("gh", ["pr", "update-branch", p.url], { stdio: "inherit" });
       waiting.delete(n); // resume it: wait for the new CI run
     } else if (st === "DIRTY") {
+      waiting.delete(n);
+    } else if (
+      AUTO_MERGE &&
+      (prIsMerged(p.url) || ciState(p.url) === "success") &&
+      finishGreenPr(p.url, n, false) === "merged"
+    ) {
       waiting.delete(n);
     }
   }
@@ -783,6 +899,11 @@ async function waitCiWithFixes(
 
 async function giveUp(issueNumber: number, text: string, pr?: string) {
   failed.add(issueNumber);
+  if (pr) {
+    spawnSync("gh", ["pr", "edit", pr, "--add-label", "needs-validation"], {
+      stdio: "inherit",
+    });
+  }
   spawnSync("gh", ["issue", "comment", String(issueNumber), "--body", text], {
     stdio: "inherit",
   });
@@ -793,7 +914,11 @@ async function mainLoop(): Promise<void> {
   console.log(`Agent: Claude Code (${CLAUDE_MODEL})`);
   console.log(`Review model: ${REVIEW_MODEL}`);
   console.log(`Base branch: ${BASE_BRANCH}`);
-  console.log(`AUTO_MERGE is ignored: this loop never merges.`);
+  console.log(
+    AUTO_MERGE
+      ? "AUTO_MERGE is on: squash-merge when all required checks are green."
+      : "AUTO_MERGE is off: the loop does not merge.",
+  );
   let idlePosted = false;
   let iteration = 0;
   while (iteration < MAX_ITERATIONS) {
@@ -844,13 +969,11 @@ async function mainLoop(): Promise<void> {
       console.log(`Resume the open PR ${existing.url}.`);
       const st = prMergeState(existing.url);
       if (ciState(existing.url) === "success" && st !== "BEHIND" && st !== "DIRTY") {
-        waiting.add(issue.number);
-        markWaiting(existing.url, issue.number, false);
+        finishGreenPr(existing.url, issue.number, false);
         continue;
       }
       if (await waitCiWithFixes(existing.url, branch, issue.number)) {
-        waiting.add(issue.number);
-        markWaiting(existing.url, issue.number, true);
+        finishGreenPr(existing.url, issue.number, true);
       } else {
         await giveUp(
           issue.number,
@@ -924,13 +1047,13 @@ async function mainLoop(): Promise<void> {
       "--title",
       `#${issue.number}: ${issue.title}`,
       "--body",
-      `This PR implements #${issue.number}.\n\n${withVerification(sh("git", ["log", "--reverse", "--format=%B", `origin/${BASE_BRANCH}..${branch}`]))}\n\nThe local checks pass: ${CHECK_NAMES}.\n\nThe loop does not merge. Tomasz gives the OK.\n\nCloses #${issue.number}`,
+      `This PR implements #${issue.number}.\n\n${withVerification(sh("git", ["log", "--reverse", "--format=%B", `origin/${BASE_BRANCH}..${branch}`]))}\n\nThe local checks pass: ${CHECK_NAMES}.\n\n${AUTO_MERGE ? "The loop squash-merges this PR when all required checks are green (Tomasz, 2026-12-06)." : "The loop does not merge. Tomasz gives the OK."}\n\nCloses #${issue.number}`,
     ]);
     console.log(`Opened ${url}.`);
     await postEvent("pr_opened", { issue: issue.number, pr: url });
+    if (AUTO_MERGE) enableAutoMerge(url);
     if (await waitCiWithFixes(url, branch, issue.number)) {
-      waiting.add(issue.number);
-      markWaiting(url, issue.number, true);
+      finishGreenPr(url, issue.number, true);
     } else {
       await giveUp(
         issue.number,

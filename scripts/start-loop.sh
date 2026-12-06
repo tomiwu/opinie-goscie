@@ -43,7 +43,10 @@ fi
 export GH_PAT_OPINIE_GOSCIE="$GH_TOKEN"
 export PROJECT="${PROJECT:-opinie-goscie}"
 export STATUS_FILE="/tmp/${NAME}-loop.status.json"
-export AUTO_MERGE=0
+# Tomasz, 2026-12-06: squash-merge when all required checks are green. AUTO_MERGE=0 waits.
+export AUTO_MERGE="${AUTO_MERGE:-1}"
+# Issue #13 deploys to GitHub Pages. Do not run it until Tomasz says to publish in his own words.
+export SKIP_ISSUES="${SKIP_ISSUES:-13}"
 export MAX_ITERATIONS="${MAX_ITERATIONS:-40}"
 [ -x .sandcastle/node_modules/.bin/tsx ] || (cd .sandcastle && npm install --no-audit --no-fund)
 LOG="/tmp/${NAME}-loop.log"
