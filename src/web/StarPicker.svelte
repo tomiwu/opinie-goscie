@@ -2,7 +2,7 @@
   import type { Lang } from "../shared/lang";
   import type { StarRating } from "../shared/flow";
   import { t } from "../shared/i18n";
-  import { STAR_VALUES, starAriaKey, starOnArrowKey } from "./starPicker";
+  import { STAR_VALUES, starAriaKey, starFilled, starOnArrowKey } from "./starPicker";
 
   type Props = {
     lang: Lang;
@@ -13,38 +13,25 @@
 
   let { lang, value, groupLabel, onSelect }: Props = $props();
 
-  function select(stars: StarRating): void {
-    onSelect?.(stars);
-  }
-
-  function onKeyDown(event: KeyboardEvent): void {
-    const next = starOnArrowKey(value, event.key);
+  function onStarKey(event: KeyboardEvent, current: StarRating): void {
+    const next = starOnArrowKey(current, event.key);
     if (next === null) return;
     event.preventDefault();
-    select(next);
-  }
-
-  function isFilled(stars: StarRating): boolean {
-    return value !== null && stars <= value;
+    if (next !== current) onSelect?.(next);
   }
 </script>
 
-<div
-  class="star-picker"
-  role="radiogroup"
-  aria-label={groupLabel}
-  tabindex="0"
-  onkeydown={onKeyDown}
->
+<div class="star-picker" role="radiogroup" aria-label={groupLabel}>
   {#each STAR_VALUES as stars (stars)}
     <button
       type="button"
       class="star-btn"
-      class:star-btn--filled={isFilled(stars)}
+      class:star-btn--filled={starFilled(value, stars)}
       role="radio"
       aria-checked={value === stars}
       aria-label={t(lang, starAriaKey(stars))}
-      onclick={() => select(stars)}
+      onclick={() => onSelect?.(stars)}
+      onkeydown={(event) => onStarKey(event, stars)}
     >
       <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <path
@@ -75,11 +62,6 @@
     border-radius: var(--r-sm);
     background: var(--card);
     cursor: pointer;
-  }
-
-  .star-btn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
   }
 
   .star-icon {

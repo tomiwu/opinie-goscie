@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { endpoint, places } from "../shared/config";
+  import { endpoint, HOTEL_NAME, places } from "../shared/config";
   import { initialFlowState, selectStars, type FlowState, type StarRating } from "../shared/flow";
   import { saveLangOverride, type Lang } from "../shared/lang";
   import { t } from "../shared/i18n";
@@ -8,8 +8,10 @@
   import LangSwitch from "./LangSwitch.svelte";
   import { placeDisplayLabel } from "./placeLabel";
   import { resolveInitialLang } from "./langResolve";
+  import { publicUrl } from "./publicUrl";
   import StarPicker from "./StarPicker.svelte";
 
+  const logoSrc = publicUrl(import.meta.env.BASE_URL, "brand/logo.svg");
   let lang = $state<Lang>(resolveInitialLang(navigator.languages));
   let flow = $state<FlowState>(initialFlowState());
 
@@ -36,7 +38,7 @@
   <header class="page-header">
     <div class="page-header-top">
       <a class="logo-link" href="https://www.gosciniecuniejow.pl/" rel="noopener noreferrer">
-        <img src="/brand/logo.svg" alt="Gościniec Uniejów" width="160" height="80" />
+        <img src={logoSrc} alt={HOTEL_NAME} width="160" height="80" />
       </a>
       <LangSwitch value={lang} onChange={setLang} />
     </div>

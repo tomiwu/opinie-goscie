@@ -6,7 +6,6 @@ export function placeDisplayLabel(
   lang: Lang,
   config: PlacesConfig,
 ): string | null {
-  if (placeId === "unknown") return null;
   if (!Object.hasOwn(config, placeId)) return null;
   return config[placeId as PlaceId][lang];
 }

@@ -1,5 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+
+async function expectMinTap(locator: Locator): Promise<void> {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+}
 
 test("the page loads at 390px with the star picker and has no axe violations", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -7,11 +14,54 @@ test("the page loads at 390px with the star picker and has no axe violations", a
   await expect(
     page.getByRole("heading", { level: 1, name: /stay|pobyt|Aufenthalt|перебування/i }),
   ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Gościniec Uniejów" })).toBeVisible();
   await expect(page.getByRole("radiogroup")).toBeVisible();
   await expect(page.getByRole("radio", { name: /star|gwiazd|Stern|зір/i })).toHaveCount(5);
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+
+  for (const name of ["PL", "EN", "DE", "UK"]) {
+    await expectMinTap(page.getByRole("button", { name, exact: true }));
+  }
+  for (const radio of await page.getByRole("radio").all()) {
+    await expectMinTap(radio);
+  }
+  await expectMinTap(page.locator("summary"));
+
+  await expect(page.getByRole("link", { name: "Gościniec Uniejów" })).toHaveCSS(
+    "background-color",
+    "rgb(251, 247, 239)",
+  );
+
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+
+  await page.keyboard.press("Tab");
+  const logoLink = page.getByRole("link", { name: "Gościniec Uniejów" });
+  await expect(logoLink).toBeFocused();
+  await expect(logoLink).toHaveCSS("outline-color", "rgb(242, 238, 230)");
+
+  await page.keyboard.press("Tab");
+  const polish = page.getByRole("button", { name: "PL", exact: true });
+  await expect(polish).toBeFocused();
+  await expect(polish).toHaveCSS("outline-color", "rgb(242, 238, 230)");
+});
+
+test("the guest can switch language, read the place, and score with an arrow key", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?place=reception");
+  const place = page.locator(".place-label");
+  await expect(place).toHaveText("Reception");
+  await page.getByRole("button", { name: "PL", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Jak oceniasz pobyt?");
+  await expect(place).toHaveText("Recepcja");
+  await page.locator("summary").click();
+  await expect(page.locator("details")).toHaveJSProperty("open", true);
+  await page.getByRole("radio", { name: "1 gwiazdka" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radiogroup")).toHaveCount(0);
 });
