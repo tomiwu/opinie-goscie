@@ -48,6 +48,15 @@ export AUTO_MERGE="${AUTO_MERGE:-1}"
 # Issue #13 deploys to GitHub Pages. Do not run it until Tomasz says to publish in his own words.
 export SKIP_ISSUES="${SKIP_ISSUES:-13}"
 export MAX_ITERATIONS="${MAX_ITERATIONS:-40}"
+# Tomasz, 2026-12-06: use the local Cursor CLI now (Claude is at a limit). Not cloud agents.
+export AGENT_PRIMARY="${AGENT_PRIMARY:-cursor}"
+export CURSOR_MODEL="${CURSOR_MODEL:-composer-2.5}"
+export CURSOR_REVIEW_MODEL="${CURSOR_REVIEW_MODEL:-grok-4.7-high}"
+export CURSOR_FALLBACK="${CURSOR_FALLBACK:-1}"
+if [ "${AGENT_PRIMARY}" = "cursor" ] && [ -z "${CURSOR_API_KEY:-}" ]; then
+  echo "CURSOR_API_KEY is missing in .sandcastle/.env" >&2
+  exit 1
+fi
 [ -x .sandcastle/node_modules/.bin/tsx ] || (cd .sandcastle && npm install --no-audit --no-fund)
 LOG="/tmp/${NAME}-loop.log"
 echo "=== start $(date -Is) ===" >>"$LOG"

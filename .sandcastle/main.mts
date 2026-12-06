@@ -29,13 +29,13 @@
 //  8. ## Verification = the command and the pasted tail of its real output; before/after numbers.
 //  9. Effort per phase (EFFORT_<PHASE>; a format/lint-only fixer uses low).
 //  Status file STATUS_FILE (JSON: phase, model, issue, startedAt, lastOutputAt).
-// 10. Cursor CLI fallback (tomiwu 2026-11-27, issue #58): on a Claude limit, the loop runs the same
-//     phase with the local Cursor CLI (`agent --print`, CURSOR_MODEL, default composer-2.5) in the same
-//     podman sandbox. Before each phase, when the parsed Claude reset time has passed, the loop goes back
-//     to Claude. If the Cursor CLI also fails, the loop pauses until the Claude reset (old behavior).
-//     The fallback is active only when .sandcastle/.env has a CURSOR_API_KEY line with a value (or the
-//     value is in the env). CURSOR_FALLBACK=0 turns it off. .cursor/cli.json has the same deny rules as
-//     .claude/settings.json. The Cursor CLI has no Stop hook: the host checks still run after the phase.
+// 10. Cursor CLI (local `agent` only, never Cursor cloud agents). AGENT_PRIMARY=cursor (Tomasz,
+//     2026-12-06): the Cursor CLI is the only agent. Implementer: CURSOR_MODEL (default composer-2.5).
+//     Reviewer: CURSOR_REVIEW_MODEL (default grok-4.7-high). When AGENT_PRIMARY is not cursor, a Claude
+//     limit still changes to the Cursor CLI until the reset (old fallback). The key must be a
+//     CURSOR_API_KEY line in .sandcastle/.env (gitignored). CURSOR_FALLBACK=0 turns the CLI off.
+//     .cursor/cli.json has the same deny rules as .claude/settings.json. The Cursor CLI has no Stop
+//     hook: the host checks still run after the phase.
 //
 // Usage:
 //   MAX_ITERATIONS=10 npx tsx .sandcastle/main.mts
@@ -115,14 +115,24 @@ function cursorKeyReady(): boolean {
   return value.length > 0 || Boolean(process.env.CURSOR_API_KEY);
 }
 const CURSOR_READY = cursorKeyReady();
-const LABELS = [
-  ...MODELS.map((m) => `Claude Code (${m})`),
-  ...(CURSOR_READY ? [`Cursor CLI (${CURSOR_MODEL})`] : []),
-];
+// AGENT_PRIMARY=cursor (Tomasz, 2026-12-06): the Cursor CLI is the only agent.
+// Claude stays out (subscription limit). The reviewer uses CURSOR_REVIEW_MODEL.
+const CURSOR_ONLY = process.env.AGENT_PRIMARY === "cursor" && CURSOR_READY;
+const CURSOR_REVIEW_MODEL = process.env.CURSOR_REVIEW_MODEL ?? "grok-4.7-high";
+if (process.env.AGENT_PRIMARY === "cursor" && !CURSOR_READY)
+  throw new Error("AGENT_PRIMARY=cursor needs CURSOR_API_KEY in .sandcastle/.env and CURSOR_FALLBACK not 0.");
+const LABELS = CURSOR_ONLY
+  ? [`Cursor CLI (${CURSOR_MODEL})`]
+  : [
+      ...MODELS.map((m) => `Claude Code (${m})`),
+      ...(CURSOR_READY ? [`Cursor CLI (${CURSOR_MODEL})`] : []),
+    ];
 console.log(
-  CURSOR_READY
-    ? `Agent chain: ${LABELS.join(" -> ")}. A Claude limit changes to the Cursor CLI until the reset.`
-    : `Agent chain: ${LABELS.join(" -> ")}. Cursor CLI fallback is off (no CURSOR_API_KEY in .sandcastle/.env, or CURSOR_FALLBACK=0).`,
+  CURSOR_ONLY
+    ? `Agent chain: Cursor CLI only (implement ${CURSOR_MODEL}, review ${CURSOR_REVIEW_MODEL}).`
+    : CURSOR_READY
+      ? `Agent chain: ${LABELS.join(" -> ")}. A Claude limit changes to the Cursor CLI until the reset.`
+      : `Agent chain: ${LABELS.join(" -> ")}. Cursor CLI fallback is off (no CURSOR_API_KEY in .sandcastle/.env, or CURSOR_FALLBACK=0).`,
 );
 let agentIndex = 0;
 // Wall-clock time (ms) when the Claude limit resets. Undefined: Claude has no known limit.
@@ -220,7 +230,9 @@ async function runPhase(
     const onCursor = !isClaudeLabel(label);
     const effort = effortFor(phaseOfName(name, checkLog));
     const model = onCursor
-      ? CURSOR_MODEL
+      ? CURSOR_ONLY && name === "reviewer"
+        ? CURSOR_REVIEW_MODEL
+        : CURSOR_MODEL
       : name === "reviewer"
         ? REVIEW_MODEL
         : MODELS[agentIndex];
@@ -911,8 +923,8 @@ async function giveUp(issueNumber: number, text: string, pr?: string) {
 }
 
 async function mainLoop(): Promise<void> {
-  console.log(`Agent: Claude Code (${CLAUDE_MODEL})`);
-  console.log(`Review model: ${REVIEW_MODEL}`);
+  console.log(CURSOR_ONLY ? `Agent: Cursor CLI (${CURSOR_MODEL})` : `Agent: Claude Code (${CLAUDE_MODEL})`);
+  console.log(`Review model: ${CURSOR_ONLY ? `Cursor CLI (${CURSOR_REVIEW_MODEL})` : REVIEW_MODEL}`);
   console.log(`Base branch: ${BASE_BRANCH}`);
   console.log(
     AUTO_MERGE

@@ -10,4 +10,9 @@ USER root
 RUN mkdir -p /tmp /var/tmp /home/agent && chmod 1777 /tmp /var/tmp && chmod -R a+rwX /home/agent
 ARG AGENT_UID=1000
 USER ${AGENT_UID}
+ENV HOME=/home/agent
+ENV PATH=/home/agent/.local/bin:$PATH
+# Cursor CLI (`agent`): the loop uses this when AGENT_PRIMARY=cursor (Tomasz, 2026-12-06).
+# Local CLI only. Never Cursor cloud agents. It needs CURSOR_API_KEY in .sandcastle/.env.
+RUN curl -fsSL https://cursor.com/install | bash && /home/agent/.local/bin/agent --version
 ENTRYPOINT ["sleep", "infinity"]
