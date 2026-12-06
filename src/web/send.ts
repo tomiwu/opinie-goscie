@@ -3,7 +3,7 @@ import type { Answer } from "../shared/answer";
 export const TEST_ANSWERS_KEY = "og-test-answers";
 export const QUEUE_KEY = "og-queue";
 const MAX_QUEUE = 20;
-const DEFAULT_TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 10_000;
 
 export type StorageLike = {
   getItem(key: string): string | null;
@@ -19,20 +19,28 @@ export type SendDeps = {
 
 export type SendResult = { mode: "test" } | { mode: "sent" } | { mode: "queued" };
 
+function isStoredAnswer(value: unknown): value is Answer {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function readAnswers(storage: StorageLike, key: string): Answer[] {
-  const raw = storage.getItem(key);
-  if (!raw) return [];
   try {
+    const raw = storage.getItem(key);
+    if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed as Answer[];
+    return parsed.filter(isStoredAnswer);
   } catch {
     return [];
   }
 }
 
 function writeAnswers(storage: StorageLike, key: string, answers: Answer[]): void {
-  storage.setItem(key, JSON.stringify(answers));
+  try {
+    storage.setItem(key, JSON.stringify(answers));
+  } catch {
+    // A storage error must not reach the guest.
+  }
 }
 
 function appendAnswer(storage: StorageLike, key: string, answer: Answer): void {
@@ -41,29 +49,28 @@ function appendAnswer(storage: StorageLike, key: string, answer: Answer): void {
   writeAnswers(storage, key, list);
 }
 
-function trimQueue(answers: Answer[]): Answer[] {
-  if (answers.length <= MAX_QUEUE) return answers;
-  return answers.slice(answers.length - MAX_QUEUE);
+function withoutId(answers: Answer[], id: string): Answer[] {
+  return answers.filter((item) => item.id !== id);
 }
 
 function enqueueAnswer(storage: StorageLike, answer: Answer): void {
-  const without = readAnswers(storage, QUEUE_KEY).filter((item) => item.id !== answer.id);
-  without.push(answer);
-  writeAnswers(storage, QUEUE_KEY, trimQueue(without));
+  const next = withoutId(readAnswers(storage, QUEUE_KEY), answer.id);
+  next.push(answer);
+  const start = Math.max(0, next.length - MAX_QUEUE);
+  writeAnswers(storage, QUEUE_KEY, next.slice(start));
 }
 
-function timeoutMs(deps: SendDeps): number {
-  return deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+function dropQueued(storage: StorageLike, id: string): void {
+  writeAnswers(storage, QUEUE_KEY, withoutId(readAnswers(storage, QUEUE_KEY), id));
 }
 
 async function postAnswer(deps: SendDeps, answer: Answer): Promise<boolean> {
-  const signal = AbortSignal.timeout(timeoutMs(deps));
   try {
     const response = await deps.fetch(deps.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(answer),
-      signal,
+      signal: AbortSignal.timeout(deps.timeoutMs ?? TIMEOUT_MS),
     });
     return response.ok;
   } catch {
@@ -72,31 +79,19 @@ async function postAnswer(deps: SendDeps, answer: Answer): Promise<boolean> {
 }
 
 export async function sendAnswer(answer: Answer, deps: SendDeps): Promise<SendResult> {
-  try {
-    if (deps.endpoint.length === 0) {
-      appendAnswer(deps.storage, TEST_ANSWERS_KEY, answer);
-      return { mode: "test" };
-    }
-    const ok = await postAnswer(deps, answer);
-    if (ok) return { mode: "sent" };
-    enqueueAnswer(deps.storage, answer);
-    return { mode: "queued" };
-  } catch {
-    enqueueAnswer(deps.storage, answer);
-    return { mode: "queued" };
+  if (deps.endpoint === "") {
+    appendAnswer(deps.storage, TEST_ANSWERS_KEY, answer);
+    return { mode: "test" };
   }
+  if (await postAnswer(deps, answer)) return { mode: "sent" };
+  enqueueAnswer(deps.storage, answer);
+  return { mode: "queued" };
 }
 
 export async function flushQueue(deps: SendDeps): Promise<void> {
-  if (deps.endpoint.length === 0) return;
-
+  if (deps.endpoint === "") return;
   const pending = readAnswers(deps.storage, QUEUE_KEY);
-  if (pending.length === 0) return;
-
-  const stillQueued: Answer[] = [];
   for (const answer of pending) {
-    const ok = await postAnswer(deps, answer);
-    if (!ok) stillQueued.push(answer);
+    if (await postAnswer(deps, answer)) dropQueued(deps.storage, answer.id);
   }
-  writeAnswers(deps.storage, QUEUE_KEY, stillQueued);
 }
