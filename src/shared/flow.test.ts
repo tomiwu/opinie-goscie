@@ -166,12 +166,15 @@ describe("backToStars", () => {
     expect(backToStars(low)).toEqual(initialFlowState());
   });
 
-  it("does not leave stars, high, or thanks", () => {
+  it("returns to stars from the public review step", () => {
+    const high = selectStars(initialFlowState(), 5);
+    expect(backToStars(high)).toEqual(initialFlowState());
+  });
+
+  it("does not leave stars or thanks", () => {
     const start = initialFlowState();
-    const high = selectStars(start, 5);
-    const thanks = choosePublic(high, "google");
+    const thanks = choosePublic(selectStars(start, 5), "google");
     expect(backToStars(start)).toBe(start);
-    expect(backToStars(high)).toBe(high);
     expect(backToStars(thanks)).toBe(thanks);
   });
 });

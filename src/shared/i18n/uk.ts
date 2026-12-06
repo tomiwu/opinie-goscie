@@ -29,6 +29,7 @@ export const uk = {
   contactLabel: "Телефон або e-mail (необов’язково)",
   consentText: "Я погоджуюсь, щоб готель зв’язався зі мною щодо цього відгуку.",
   sendButton: "Надіслати",
+  backToStars: "Назад до зірок",
   reviewGoogle: "Залишити відгук у Google",
   reviewFacebook: "Залишити відгук у Facebook",
   publicLinkHint: "Ви також можете залишити публічний відгук:",

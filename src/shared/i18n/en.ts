@@ -27,6 +27,7 @@ export const en = {
   contactLabel: "Phone or email (optional)",
   consentText: "I agree that the hotel may contact me about this feedback.",
   sendButton: "Send",
+  backToStars: "Back to stars",
   reviewGoogle: "Post a review on Google",
   reviewFacebook: "Post a review on Facebook",
   publicLinkHint: "You may also leave a public review:",
