@@ -40,6 +40,17 @@ describe("selectStars", () => {
     }
   });
 
+  it("does not change state when the step is not stars", () => {
+    const mid = selectStars(initialFlowState(), 4);
+    const low = selectStars(initialFlowState(), 2);
+    const high = selectStars(initialFlowState(), 5);
+    const thanks = choosePublic(high, "google");
+    expect(selectStars(mid, 1)).toBe(mid);
+    expect(selectStars(low, 5)).toBe(low);
+    expect(selectStars(high, 3)).toBe(high);
+    expect(selectStars(thanks, 4)).toBe(thanks);
+  });
+
   it("clears prior form data when a new rating is picked", () => {
     const dirty = {
       ...initialFlowState(),
@@ -109,6 +120,13 @@ describe("submitLow", () => {
     const mid = selectStars(initialFlowState(), 4);
     expect(submitLow(mid, { categories: ["room"] })).toBe(mid);
   });
+
+  it("copies categories so a later change does not alter the state", () => {
+    const categories: AnswerCategory[] = ["noise"];
+    const next = submitLow(selectStars(initialFlowState(), 2), { categories });
+    categories.push("staff");
+    expect(next.categories).toEqual(["noise"]);
+  });
 });
 
 describe("choosePublic", () => {
@@ -135,25 +153,42 @@ describe("choosePublic", () => {
 });
 
 describe("backToStars", () => {
-  it("returns to stars from mid or low forms", () => {
-    const mid = selectStars(initialFlowState(), 4);
+  it("returns to stars from mid or low forms and drops form data", () => {
+    const mid = { ...selectStars(initialFlowState(), 4), midText: "pool", room: "12" };
     expect(backToStars(mid)).toEqual(initialFlowState());
-    const low = selectStars(initialFlowState(), 2);
+    const low = {
+      ...selectStars(initialFlowState(), 2),
+      details: "Loud",
+      categories: ["noise"] as AnswerCategory[],
+      contact: "test@example.com",
+      contactConsent: true,
+    };
     expect(backToStars(low)).toEqual(initialFlowState());
   });
 
-  it("does not leave high or thanks", () => {
-    const high = selectStars(initialFlowState(), 5);
+  it("does not leave stars, high, or thanks", () => {
+    const start = initialFlowState();
+    const high = selectStars(start, 5);
     const thanks = choosePublic(high, "google");
+    expect(backToStars(start)).toBe(start);
     expect(backToStars(high)).toBe(high);
     expect(backToStars(thanks)).toBe(thanks);
   });
 });
 
 describe("showSmallPublicLinks", () => {
-  it("is true on thanks after low score when config flag is on", () => {
-    const thanks = submitLow(selectStars(initialFlowState(), 3), { categories: ["other"] });
-    expect(showSmallPublicLinks(thanks, on)).toBe(true);
+  it("is true on thanks after a low score when the config flag is on", () => {
+    for (const stars of [1, 2, 3] as const) {
+      const thanks = submitLow(selectStars(initialFlowState(), stars), {
+        categories: ["other"],
+      });
+      expect(showSmallPublicLinks(thanks, on)).toBe(true);
+    }
+  });
+
+  it("is false on thanks when the score is missing", () => {
+    const thanks = { ...initialFlowState(), step: "thanks" as const };
+    expect(showSmallPublicLinks(thanks, on)).toBe(false);
   });
 
   it("is false when config flag is off", () => {
@@ -206,6 +241,31 @@ describe("toAnswer", () => {
       categories: [],
     });
     expect(validateAnswer(answer).ok).toBe(true);
+  });
+
+  it("keeps contact only when the guest gives consent", () => {
+    const withConsent = submitLow(selectStars(initialFlowState(), 1), {
+      categories: ["staff"],
+      contact: " test@example.com ",
+      contactConsent: true,
+    });
+    expect(toAnswer(withConsent, ctx, deps)).toMatchObject({
+      contact: "test@example.com",
+      contactConsent: true,
+    });
+
+    const noConsent = submitLow(selectStars(initialFlowState(), 1), {
+      categories: ["staff"],
+      contact: "test@example.com",
+    });
+    expect(toAnswer(noConsent, ctx, deps)).toMatchObject({
+      contact: "",
+      contactConsent: false,
+    });
+  });
+
+  it("does not build an answer when no stars are selected", () => {
+    expect(() => toAnswer(initialFlowState(), ctx, deps)).toThrow("Missing stars");
   });
 
   it("builds a 5-star answer with public choice", () => {

@@ -66,6 +66,10 @@ function trim(value: string | undefined): string {
   return value === undefined ? "" : value.trim();
 }
 
+function isLowScore(stars: StarRating | null): boolean {
+  return stars !== null && stars <= 3;
+}
+
 function stepForStars(stars: StarRating): Step {
   if (stars === 5) return "high";
   if (stars === 4) return "mid";
@@ -88,7 +92,7 @@ export function submitMid(state: FlowState, fields: MidSubmit): FlowState {
 }
 
 export function submitLow(state: FlowState, fields: LowSubmit): FlowState {
-  if (state.step !== "low" || state.stars === null || state.stars >= 4) return state;
+  if (state.step !== "low" || !isLowScore(state.stars)) return state;
   return {
     ...state,
     step: "thanks",
@@ -106,14 +110,12 @@ export function choosePublic(state: FlowState, choice: "google" | "facebook"): F
 }
 
 export function backToStars(state: FlowState): FlowState {
-  if (state.step !== "mid" && state.step !== "low") return state;
-  return initialFlowState();
+  if (state.step === "mid" || state.step === "low") return initialFlowState();
+  return state;
 }
 
 export function showSmallPublicLinks(state: FlowState, config: FlowConfig): boolean {
-  if (state.step !== "thanks") return false;
-  if (state.stars === null || state.stars > 3) return false;
-  return config.showPublicLinksAfterLowScore;
+  return state.step === "thanks" && isLowScore(state.stars) && config.showPublicLinksAfterLowScore;
 }
 
 function detailsForAnswer(state: FlowState): string {
@@ -121,13 +123,17 @@ function detailsForAnswer(state: FlowState): string {
   return state.details;
 }
 
+function requireStars(state: FlowState): StarRating {
+  if (state.stars === null) throw new Error("Missing stars");
+  return state.stars;
+}
+
 export function toAnswer(state: FlowState, ctx: FlowContext, deps: NewAnswerDeps = {}): Answer {
-  const stars = state.stars ?? 1;
   return newAnswer(
     {
       place: ctx.place,
       lang: ctx.lang,
-      stars,
+      stars: requireStars(state),
       categories: state.categories,
       details: detailsForAnswer(state),
       room: state.room,
