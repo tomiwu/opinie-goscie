@@ -1,15 +1,20 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { mkdirSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDb } from "./db.js";
-import { defaultHandlerDeps, handleRequest } from "./handler.js";
+import {
+  BODY_LIMIT_BYTES,
+  defaultHandlerDeps,
+  handleRequest,
+  type HandlerResponse,
+} from "./handler.js";
+import { readBody, socketIp } from "./http.js";
 
 const DEFAULT_PORT = 8787;
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_DATA_DIR = "./receiver-data";
 const DEFAULT_RATE_LIMIT = 10;
-const BODY_LIMIT_BYTES = 8 * 1024;
 
 function envInt(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -23,34 +28,26 @@ function envText(name: string, fallback: string): string {
   return raw === undefined || raw === "" ? fallback : raw;
 }
 
-function clientIp(req: IncomingMessage): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  const first = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  if (typeof first === "string" && first.length > 0) {
-    return first.split(",")[0]?.trim() ?? "127.0.0.1";
+function headerMap(req: IncomingMessage): Record<string, string | undefined> {
+  const headers: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(req.headers)) {
+    headers[key] = Array.isArray(value) ? value[0] : value;
   }
-  return req.socket.remoteAddress ?? "127.0.0.1";
+  return headers;
 }
 
-async function readBody(req: IncomingMessage, limit: number): Promise<string> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    size += buf.length;
-    if (size > limit) throw new Error("body_too_large");
-    chunks.push(buf);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-function writeResponse(res: ServerResponse, out: ReturnType<typeof handleRequest>): void {
+function writeResponse(res: ServerResponse, out: HandlerResponse): void {
   for (const [key, value] of Object.entries(out.headers)) {
     res.setHeader(key, value);
   }
   res.statusCode = out.status;
   if (out.body !== undefined) res.end(out.body);
   else res.end();
+}
+
+async function postBody(req: IncomingMessage): Promise<string | undefined> {
+  if (req.method !== "POST" || req.url !== "/api/answers") return undefined;
+  return readBody(req, BODY_LIMIT_BYTES);
 }
 
 export function startServer(): void {
@@ -61,8 +58,7 @@ export function startServer(): void {
   const rateLimitPerHour = envInt("RATE_LIMIT_PER_HOUR", DEFAULT_RATE_LIMIT);
 
   mkdirSync(dataDir, { recursive: true });
-  const dbPath = join(dataDir, "answers.sqlite");
-  const db = openDb(dbPath);
+  const db = openDb(join(dataDir, "answers.sqlite"));
   const deps = defaultHandlerDeps(db, {
     allowedOrigin,
     rateLimitPerHour,
@@ -71,26 +67,22 @@ export function startServer(): void {
 
   const server = createServer(async (req, res) => {
     try {
-      let body: string | undefined;
-      if (req.method === "POST" && req.url === "/api/answers") {
-        body = await readBody(req, BODY_LIMIT_BYTES);
-      }
       const out = handleRequest(
         {
           method: req.method ?? "GET",
           path: req.url ?? "/",
-          headers: Object.fromEntries(
-            Object.entries(req.headers).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
-          ),
-          body,
-          clientIp: clientIp(req),
+          headers: headerMap(req),
+          body: await postBody(req),
+          clientIp: socketIp({
+            remoteAddress: req.socket.remoteAddress,
+            forwardedFor: req.headers["x-forwarded-for"],
+          }),
         },
         deps,
       );
       writeResponse(res, out);
-    } catch (err) {
-      const tooBig = err instanceof Error && err.message === "body_too_large";
-      res.statusCode = tooBig ? 413 : 500;
+    } catch {
+      res.statusCode = 500;
       res.end();
     }
   });

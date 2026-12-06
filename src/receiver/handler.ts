@@ -1,8 +1,9 @@
+import type { DatabaseSync } from "node:sqlite";
 import { validateAnswer, type Answer } from "../shared/answer.js";
 import { insertAnswer } from "./db.js";
-import type { DatabaseSync } from "node:sqlite";
-import type { RateLimiter } from "./rateLimit.js";
-import { createRateLimiter } from "./rateLimit.js";
+import { createRateLimiter, type RateLimiter } from "./rateLimit.js";
+
+export const BODY_LIMIT_BYTES = 8 * 1024;
 
 export type ReceiverConfig = {
   allowedOrigin: string;
@@ -42,15 +43,12 @@ export function handleRequest(req: HandlerRequest, deps: HandlerDeps): HandlerRe
   return withCors(req, deps, { status: 404, headers: {}, body: "Not found" });
 }
 
-function header(req: HandlerRequest, name: string): string {
-  const direct = req.headers[name];
-  if (direct !== undefined) return direct;
-  const lower = req.headers[name.toLowerCase()];
-  return lower ?? "";
+function requestOrigin(req: HandlerRequest): string {
+  return req.headers["origin"] ?? "";
 }
 
 function withCors(req: HandlerRequest, deps: HandlerDeps, res: HandlerResponse): HandlerResponse {
-  const origin = header(req, "origin");
+  const origin = requestOrigin(req);
   if (origin === "" || origin !== deps.config.allowedOrigin) return res;
   return {
     ...res,
@@ -62,7 +60,7 @@ function withCors(req: HandlerRequest, deps: HandlerDeps, res: HandlerResponse):
 }
 
 function handleOptions(req: HandlerRequest, deps: HandlerDeps): HandlerResponse {
-  const origin = header(req, "origin");
+  const origin = requestOrigin(req);
   if (origin !== deps.config.allowedOrigin) {
     return { status: 204, headers: {} };
   }
@@ -97,7 +95,7 @@ function preparePost(req: HandlerRequest, deps: HandlerDeps, rawBody: string): P
   if (!validated.ok) {
     return { response: jsonCors(req, deps, 400, { errors: validated.errors }) };
   }
-  if (isHoneypotTripped(parsed)) {
+  if (honeypotFilled(websiteOf(parsed))) {
     return { response: withCors(req, deps, { status: 204, headers: {} }) };
   }
   return { answer: validated.answer };
@@ -139,14 +137,13 @@ function parseJson(raw: string): unknown | undefined {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function websiteOf(parsed: unknown): unknown {
+  return (parsed as Record<string, unknown>)["website"];
 }
 
-function isHoneypotTripped(parsed: unknown): boolean {
-  if (!isRecord(parsed)) return false;
-  const website = parsed["website"];
-  return typeof website === "string" && website.length > 0;
+function honeypotFilled(value: unknown): boolean {
+  if (typeof value === "string") return value.length > 0;
+  return value !== undefined && value !== null;
 }
 
 export function defaultHandlerDeps(

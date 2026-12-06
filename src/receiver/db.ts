@@ -50,7 +50,7 @@ export function insertAnswer(db: DatabaseSync, answer: Answer, receivedAt: strin
   return info.changes > 0 ? "inserted" : "duplicate";
 }
 
-export function storeAnswer(db: DatabaseSync, id: string): Answer | null {
+export function findAnswer(db: DatabaseSync, id: string): Answer | null {
   const row = db
     .prepare(
       `SELECT id, created_at, place, lang, stars, categories, details, room, contact,
