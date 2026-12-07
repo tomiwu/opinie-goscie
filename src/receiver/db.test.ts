@@ -1,6 +1,10 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { Answer } from "../shared/answer.js";
-import { insertAnswer, listAnswers, openDb } from "./db.js";
+import { findAnswer, insertAnswer, listAnswers, openDb } from "./db.js";
 
 const BASE: Answer = {
   id: "550e8400-e29b-41d4-a716-446655440000",
@@ -88,3 +92,92 @@ describe("listAnswers date filters", () => {
 function row(id: string, details: string): Answer {
   return { ...BASE, id, details };
 }
+
+describe("categoryScores storage", () => {
+  it("writes and reads categoryScores", () => {
+    const db = openDb(":memory:");
+    const answer: Answer = {
+      ...BASE,
+      categoryScores: { room: 4, restaurant: 2, spa: 5 },
+    };
+    insertAnswer(db, answer, "2026-01-15T10:00:00.000Z");
+    expect(findAnswer(db, BASE.id)).toEqual(answer);
+    expect(listAnswers(db, {})[0]?.categoryScores).toEqual(answer.categoryScores);
+  });
+
+  it("reads an empty object when scores were not stored", () => {
+    const db = openDb(":memory:");
+    insertAnswer(db, BASE, "2026-01-15T10:00:00.000Z");
+    expect(findAnswer(db, BASE.id)?.categoryScores).toEqual({});
+  });
+
+  it("reads an empty object when stored JSON is invalid", () => {
+    const db = openDb(":memory:");
+    insertAnswer(db, BASE, "2026-01-15T10:00:00.000Z");
+    db.prepare("UPDATE answers SET category_scores = ? WHERE id = ?").run("not-json", BASE.id);
+    expect(findAnswer(db, BASE.id)?.categoryScores).toEqual({});
+    db.prepare("UPDATE answers SET category_scores = ? WHERE id = ?").run("[]", BASE.id);
+    expect(findAnswer(db, BASE.id)?.categoryScores).toEqual({});
+  });
+
+  it("migrates an old database without category_scores", () => {
+    const dir = mkdtempSync(join(tmpdir(), "opinie-db-"));
+    const path = join(dir, "answers.sqlite");
+    try {
+      const legacy = new DatabaseSync(path);
+      legacy.exec(`
+CREATE TABLE answers (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL,
+  place TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  stars INTEGER NOT NULL,
+  categories TEXT NOT NULL,
+  details TEXT NOT NULL,
+  room TEXT NOT NULL,
+  contact TEXT NOT NULL,
+  contact_consent INTEGER NOT NULL,
+  public_choice TEXT,
+  received_at TEXT NOT NULL
+);`);
+      legacy
+        .prepare(
+          `INSERT INTO answers (
+          id, created_at, place, lang, stars, categories, details, room, contact,
+          contact_consent, public_choice, received_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          BASE.id,
+          BASE.createdAt,
+          BASE.place,
+          BASE.lang,
+          BASE.stars,
+          JSON.stringify(BASE.categories),
+          "legacy-row",
+          BASE.room,
+          BASE.contact,
+          0,
+          null,
+          "2026-01-15T10:00:00.000Z",
+        );
+      legacy.close();
+      const db = openDb(path);
+      expect(findAnswer(db, BASE.id)?.categoryScores).toEqual({});
+      expect(findAnswer(db, BASE.id)?.details).toBe("legacy-row");
+      db.close();
+      const again = openDb(path);
+      expect(findAnswer(again, BASE.id)?.categoryScores).toEqual({});
+      const scoredId = "00000000-0000-4000-8000-000000000099";
+      insertAnswer(
+        again,
+        { ...BASE, id: scoredId, categoryScores: { spa: 1 } },
+        "2026-01-15T11:00:00.000Z",
+      );
+      expect(findAnswer(again, scoredId)?.categoryScores).toEqual({ spa: 1 });
+      again.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

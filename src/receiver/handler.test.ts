@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Answer } from "../shared/answer.js";
+import { AREAS } from "../shared/config.js";
 import { findAnswer, insertAnswer, openDb } from "./db.js";
 import {
   BODY_LIMIT_BYTES,
@@ -75,6 +76,41 @@ function storedRow(deps: HandlerDeps, id: string): Record<string, unknown> | und
 }
 
 describe("handleRequest POST /api/answers", () => {
+  it("stores categoryScores and exposes them on the dashboard and CSV", () => {
+    const deps = depsWithDashboard(NOW);
+    const answer = validAnswer({
+      categoryScores: { room: 4, restaurant: 2 },
+      categories: [],
+    });
+    expect(post(JSON.stringify(answer), deps).status).toBe(201);
+    expect(findAnswer(deps.db, VALID_ID)?.categoryScores).toEqual({
+      room: 4,
+      restaurant: 2,
+    });
+
+    const dash = handleRequest(
+      { method: "GET", path: "/dashboard", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    expect(dash.status).toBe(200);
+    const html = dash.body ?? "";
+    expect(html).toContain(areaCellsHtml({ room: 4, restaurant: 2 }));
+    expect(html).toContain('<th class="area" scope="col">room</th>');
+
+    const csvRes = handleRequest(
+      { method: "GET", path: "/api/answers.csv", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    const csv = csvRes.body ?? "";
+    const dataLine = csv.slice(1).split("\n")[1] ?? "";
+    const cells = dataLine.split(";");
+    expect(cells[2]).toBe("3");
+    expect(cells[3 + AREAS.indexOf("room")]).toBe("4");
+    expect(cells[3 + AREAS.indexOf("cleanliness")]).toBe("");
+    expect(cells[3 + AREAS.indexOf("restaurant")]).toBe("2");
+    expect(cells[3 + AREAS.indexOf("spa")]).toBe("");
+  });
+
   it("stores a valid answer and replies 201", () => {
     const deps = baseDeps(NOW);
     const answer = validAnswer({
@@ -263,6 +299,10 @@ describe("handleRequest CORS", () => {
   });
 });
 
+function areaCellsHtml(scores: Answer["categoryScores"]): string {
+  return AREAS.map((id) => `<td class="area">${scores[id] ?? ""}</td>`).join("");
+}
+
 function depsWithDashboard(now: Date, token?: string): HandlerDeps {
   const deps = baseDeps(now);
   return { ...deps, dashboardToken: token };
@@ -279,6 +319,21 @@ function nowIso(deps: HandlerDeps): string {
 }
 
 describe("GET /dashboard and GET /api/answers.csv", () => {
+  it("escapes area score text in the dashboard", () => {
+    const deps = depsWithDashboard(NOW);
+    seedAnswer(deps);
+    deps.db
+      .prepare("UPDATE answers SET category_scores = ? WHERE id = ?")
+      .run(JSON.stringify({ room: `<img src=x onerror="alert(1)">` }), VALID_ID);
+    const res = handleRequest(
+      { method: "GET", path: "/dashboard", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).not.toContain("<img");
+    expect(res.body).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+  });
+
   it("renders HTML with escaped text and star counts", () => {
     const deps = depsWithDashboard(NOW);
     seedAnswer(deps, { details: '<img onerror="x">' });

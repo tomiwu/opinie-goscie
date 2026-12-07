@@ -1,4 +1,4 @@
-import { HOTEL_NAME } from "../shared/config.js";
+import { AREAS, HOTEL_NAME } from "../shared/config.js";
 import type { StarCounts, StoredAnswerRow } from "./db.js";
 import type { DashboardFilters } from "./dashboardFilters.js";
 import { escapeHtml } from "./escapeHtml.js";
@@ -18,6 +18,7 @@ button{background:var(--gold);color:var(--on-gold);border:0;border-radius:var(--
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
 th,td{border:1px solid var(--line);padding:0.5rem;text-align:left;vertical-align:top;font-size:0.9rem}
+th.area,td.area{width:2.25rem;text-align:center;padding:0.5rem 0.25rem}
 th{background:var(--surface)}
 a{color:var(--link)}
 a.download{display:inline-flex;align-items:center;min-height:var(--target-min)}
@@ -103,7 +104,10 @@ function tableHtml(
   formatDate: (iso: string) => string,
   queryString: string,
 ): string {
-  const head = `<tr><th>Date</th><th>Place</th><th>Stars</th><th>Categories</th><th>Details</th><th>Room</th><th>Contact</th><th>Language</th><th>Actions</th></tr>`;
+  const areaHead = AREAS.map((id) => `<th class="area" scope="col">${escapeHtml(id)}</th>`).join(
+    "",
+  );
+  const head = `<tr><th>Date</th><th>Place</th><th>Stars</th>${areaHead}<th>Categories</th><th>Details</th><th>Room</th><th>Contact</th><th>Language</th><th>Actions</th></tr>`;
   const body = rows.map((row) => rowHtml(row, formatDate, queryString)).join("");
   return `<div class="table-wrap"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
@@ -113,10 +117,12 @@ function rowHtml(
   formatDate: (iso: string) => string,
   queryString: string,
 ): string {
+  const areaCells = AREAS.map((id) => areaCell(row.categoryScores[id])).join("");
   return `<tr>
 <td>${escapeHtml(formatDate(row.receivedAt))}</td>
 <td>${escapeHtml(row.place)}</td>
 <td>${row.stars}</td>
+${areaCells}
 <td>${escapeHtml(row.categories.join(", "))}</td>
 <td>${escapeHtml(row.details)}</td>
 <td>${escapeHtml(row.room)}</td>
@@ -124,6 +130,11 @@ function rowHtml(
 <td>${escapeHtml(row.lang)}</td>
 <td>${deleteFormHtml(row.id, queryString)}</td>
 </tr>`;
+}
+
+function areaCell(score: number | undefined): string {
+  const text = score === undefined ? "" : String(score);
+  return `<td class="area">${escapeHtml(text)}</td>`;
 }
 
 function deleteFormHtml(answerId: string, queryString: string): string {
