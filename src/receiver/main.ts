@@ -9,6 +9,7 @@ import {
   handleRequest,
   type HandlerResponse,
 } from "./handler.js";
+import { warnMissingDashboardToken } from "./dashboardWarn.js";
 import { readBody, socketIp } from "./http.js";
 
 const DEFAULT_PORT = 8787;
@@ -26,6 +27,11 @@ function envInt(name: string, fallback: number): number {
 function envText(name: string, fallback: string): string {
   const raw = process.env[name];
   return raw === undefined || raw === "" ? fallback : raw;
+}
+
+function envOptional(name: string): string | undefined {
+  const raw = process.env[name];
+  return raw === undefined || raw === "" ? undefined : raw;
 }
 
 function headerMap(req: IncomingMessage): Record<string, string | undefined> {
@@ -56,14 +62,19 @@ export function startServer(): void {
   const dataDir = envText("DATA_DIR", DEFAULT_DATA_DIR);
   const allowedOrigin = envText("ALLOWED_ORIGIN", "");
   const rateLimitPerHour = envInt("RATE_LIMIT_PER_HOUR", DEFAULT_RATE_LIMIT);
+  const dashboardToken = envOptional("DASHBOARD_TOKEN");
 
+  warnMissingDashboardToken(dashboardToken);
   mkdirSync(dataDir, { recursive: true });
   const db = openDb(join(dataDir, "answers.sqlite"));
-  const deps = defaultHandlerDeps(db, {
-    allowedOrigin,
-    rateLimitPerHour,
-    bodyLimitBytes: BODY_LIMIT_BYTES,
-  });
+  const deps = {
+    ...defaultHandlerDeps(db, {
+      allowedOrigin,
+      rateLimitPerHour,
+      bodyLimitBytes: BODY_LIMIT_BYTES,
+    }),
+    dashboardToken,
+  };
 
   const server = createServer(async (req, res) => {
     try {

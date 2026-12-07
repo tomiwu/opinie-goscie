@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Answer } from "../shared/answer.js";
-import { findAnswer, openDb } from "./db.js";
+import { findAnswer, insertAnswer, openDb } from "./db.js";
 import {
   BODY_LIMIT_BYTES,
   handleRequest,
@@ -262,11 +262,114 @@ describe("handleRequest CORS", () => {
   });
 });
 
+function depsWithDashboard(now: Date, token?: string): HandlerDeps {
+  const deps = baseDeps(now);
+  return { ...deps, dashboardToken: token };
+}
+
+function seedAnswer(deps: HandlerDeps, overrides: Partial<Answer> = {}, receivedAt?: string): void {
+  const answer = validAnswer(overrides);
+  const at = receivedAt ?? nowIso(deps);
+  insertAnswer(deps.db, answer, at);
+}
+
+function nowIso(deps: HandlerDeps): string {
+  return deps.clock().toISOString();
+}
+
+describe("GET /dashboard and GET /api/answers.csv", () => {
+  it("renders HTML with escaped text and star counts", () => {
+    const deps = depsWithDashboard(NOW);
+    seedAnswer(deps, { details: '<img onerror="x">' });
+    const res = handleRequest(
+      { method: "GET", path: "/dashboard", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/html");
+    expect(res.body).toContain("&lt;img");
+    expect(res.body).not.toContain("<img onerror");
+    expect(res.body).toContain("var(--paper)");
+    expect(res.body).toMatch(/5[\s\S]*4[\s\S]*3[\s\S]*2[\s\S]*1/);
+  });
+
+  it("orders answers newest first and filters by stars and place", () => {
+    const deps = depsWithDashboard(NOW);
+    seedAnswer(
+      deps,
+      { id: idFor(1), place: "reception", stars: 2, details: "older-recep" },
+      "2026-01-10T10:00:00.000Z",
+    );
+    seedAnswer(
+      deps,
+      { id: idFor(2), place: "restaurant", stars: 3, details: "rest-only" },
+      "2026-01-12T10:00:00.000Z",
+    );
+    seedAnswer(
+      deps,
+      { id: idFor(3), place: "reception", stars: 1, details: "newer-recep" },
+      "2026-01-14T10:00:00.000Z",
+    );
+    const res = handleRequest(
+      {
+        method: "GET",
+        path: "/dashboard?stars=low&place=reception",
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    const body = res.body ?? "";
+    expect(body.indexOf("newer-recep")).toBeLessThan(body.indexOf("older-recep"));
+    expect(body).not.toContain("rest-only");
+  });
+
+  it("exports CSV with BOM and semicolon separator", () => {
+    const deps = depsWithDashboard(NOW);
+    seedAnswer(deps, { stars: 4, lang: "de" });
+    const res = handleRequest(
+      { method: "GET", path: "/api/answers.csv", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/csv");
+    const csv = res.body ?? "";
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv).toContain(";");
+    expect(csv).toContain("de");
+  });
+
+  it("returns 401 when DASHBOARD_TOKEN is set and the request has no token", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    const res = handleRequest(
+      { method: "GET", path: "/dashboard", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it("allows dashboard access with a bearer token", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(deps);
+    const res = handleRequest(
+      {
+        method: "GET",
+        path: "/dashboard",
+        headers: { authorization: "Bearer secret" },
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(200);
+  });
+});
+
 describe("handleRequest other routes", () => {
   it("replies 404 for unknown paths", () => {
     const deps = baseDeps(NOW);
     const res = handleRequest(
-      { method: "GET", path: "/dashboard", headers: {}, clientIp: "127.0.0.1" },
+      { method: "GET", path: "/unknown", headers: {}, clientIp: "127.0.0.1" },
       deps,
     );
     expect(res.status).toBe(404);
