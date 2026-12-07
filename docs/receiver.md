@@ -35,6 +35,9 @@ npm run build
 Set `DASHBOARD_TOKEN` in production. Staff open
 `/dashboard?token=YOUR_TOKEN` or send `Authorization: Bearer YOUR_TOKEN`.
 
+`RETENTION_ANSWERS_MONTHS` and `RETENTION_CONTACT_MONTHS` are whole numbers from 1 to 1200.
+Any other value uses the default.
+
 ## Run the server
 
 ```bash

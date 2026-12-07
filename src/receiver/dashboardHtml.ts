@@ -47,7 +47,7 @@ export function renderDashboardHtml(input: {
 ${countsHtml(input.starCounts)}
 ${filtersHtml(input.filters, input.formToken)}
 <p><a class="download" href="/api/answers.csv${escapeHtml(input.queryString)}">Download CSV</a></p>
-${tableHtml(input.rows, input.formatDate, input.formToken)}
+${tableHtml(input.rows, input.formatDate, input.queryString)}
 </main>
 </body>
 </html>`;
@@ -101,17 +101,17 @@ function sel(on: boolean): string {
 function tableHtml(
   rows: StoredAnswerRow[],
   formatDate: (iso: string) => string,
-  formToken: string | undefined,
+  queryString: string,
 ): string {
   const head = `<tr><th>Date</th><th>Place</th><th>Stars</th><th>Categories</th><th>Details</th><th>Room</th><th>Contact</th><th>Language</th><th>Actions</th></tr>`;
-  const body = rows.map((row) => rowHtml(row, formatDate, formToken)).join("");
+  const body = rows.map((row) => rowHtml(row, formatDate, queryString)).join("");
   return `<div class="table-wrap"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
 
 function rowHtml(
   row: StoredAnswerRow,
   formatDate: (iso: string) => string,
-  formToken: string | undefined,
+  queryString: string,
 ): string {
   return `<tr>
 <td>${escapeHtml(formatDate(row.receivedAt))}</td>
@@ -122,17 +122,11 @@ function rowHtml(
 <td>${escapeHtml(row.room)}</td>
 <td>${escapeHtml(row.contact)}</td>
 <td>${escapeHtml(row.lang)}</td>
-<td>${deleteFormHtml(row.id, formToken)}</td>
+<td>${deleteFormHtml(row.id, queryString)}</td>
 </tr>`;
 }
 
-function deleteFormHtml(answerId: string, formToken: string | undefined): string {
-  const action = deleteActionPath(answerId, formToken);
+function deleteFormHtml(answerId: string, queryString: string): string {
+  const action = `/api/answers/${encodeURIComponent(answerId)}/delete${queryString}`;
   return `<form method="post" action="${escapeHtml(action)}"><button type="submit">Delete</button></form>`;
-}
-
-function deleteActionPath(answerId: string, formToken: string | undefined): string {
-  const base = `/api/answers/${answerId}/delete`;
-  if (formToken === undefined) return base;
-  return `${base}?token=${encodeURIComponent(formToken)}`;
 }

@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { envInt, envOptional, envText } from "./env.js";
 import { openDb } from "./db.js";
-import { purge, purgeOptionsFromEnv } from "./purge.js";
+import { scheduleRetentionPurge } from "./purge.js";
 import {
   BODY_LIMIT_BYTES,
   defaultHandlerDeps,
@@ -18,7 +18,6 @@ const DEFAULT_PORT = 8787;
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_DATA_DIR = "./receiver-data";
 const DEFAULT_RATE_LIMIT = 10;
-const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 function headerMap(req: IncomingMessage): Record<string, string | undefined> {
   const headers: Record<string, string | undefined> = {};
@@ -26,10 +25,6 @@ function headerMap(req: IncomingMessage): Record<string, string | undefined> {
     headers[key] = Array.isArray(value) ? value[0] : value;
   }
   return headers;
-}
-
-function runRetentionPurge(db: ReturnType<typeof openDb>, clock: () => Date): void {
-  purge(db, clock(), purgeOptionsFromEnv());
 }
 
 function writeResponse(res: ServerResponse, out: HandlerResponse): void {
@@ -58,9 +53,7 @@ export function startServer(): void {
   warnMissingDashboardToken(dashboardToken);
   mkdirSync(dataDir, { recursive: true });
   const db = openDb(join(dataDir, "answers.sqlite"));
-  const clock = (): Date => new Date();
-  runRetentionPurge(db, clock);
-  setInterval(() => runRetentionPurge(db, clock), PURGE_INTERVAL_MS);
+  scheduleRetentionPurge(db, () => new Date(), setInterval, env);
   const deps = {
     ...defaultHandlerDeps(db, {
       allowedOrigin,

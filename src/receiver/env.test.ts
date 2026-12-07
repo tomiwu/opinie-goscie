@@ -6,6 +6,10 @@ describe("env helpers", () => {
     expect(envInt({}, "PORT", 8787)).toBe(8787);
     expect(envInt({ PORT: "" }, "PORT", 8787)).toBe(8787);
     expect(envInt({ PORT: "abc" }, "PORT", 8787)).toBe(8787);
+    expect(envInt({ PORT: "9090abc" }, "PORT", 8787)).toBe(8787);
+    expect(envInt({ PORT: "0x10" }, "PORT", 8787)).toBe(8787);
+    expect(envInt({ PORT: "9007199254740993" }, "PORT", 8787)).toBe(8787);
+    expect(envInt({ PORT: "-5" }, "PORT", 8787)).toBe(-5);
     expect(envInt({ PORT: "9090" }, "PORT", 8787)).toBe(9090);
   });
 

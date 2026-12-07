@@ -1,8 +1,12 @@
+const WHOLE_NUMBER = /^-?\d+$/;
+
 export function envInt(env: NodeJS.ProcessEnv, name: string, fallback: number): number {
   const raw = env[name];
   if (raw === undefined || raw === "") return fallback;
-  const value = Number.parseInt(raw, 10);
-  return Number.isFinite(value) ? value : fallback;
+  if (!WHOLE_NUMBER.test(raw)) return fallback;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) return fallback;
+  return value;
 }
 
 export function envText(env: NodeJS.ProcessEnv, name: string, fallback: string): string {
