@@ -11,7 +11,7 @@ wrong. Answers go to a small receiver on the hotel machine with a dashboard.
 - Product requirements: [docs/PRD.md](docs/PRD.md). Terms: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr/](docs/adr/). Agent rules: [CLAUDE.md](CLAUDE.md).
 - Work flow: GitHub issues with the label `Sandcastle` -> Sandcastle loop on the box (local Cursor CLI in Podman: implementer `composer-2.5`, reviewer `grok-4.7-high`) -> pull request -> all 7 required CI checks green -> squash merge (standing permission from Tomasz, 6 December 2026).
 - Local gate before each commit: `scripts/precommit.sh`.
-- Loop on the box: `scripts/start-loop.sh` (log `/tmp/opinie-goscie-loop.log`).
+- Loop on the box: `scripts/start-loop.sh` (state and log in `/workspace/opinie-goscie-state/`).
 
 ## Development
 
