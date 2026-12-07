@@ -62,4 +62,13 @@ describe("i18n catalogs", () => {
       expect(en[key as MessageKey], key).toBe(value);
     }
   });
+
+  it("states the area score for 1 to 4 stars", () => {
+    expect(pl.areasLead).toContain("{n} na 5");
+    expect(de.areasLead).toContain("{n} von 5");
+    expect(uk.areasLead).toContain("{n} із 5");
+    expect(pl.areasLead).not.toContain("(-");
+    expect(pl.areaSkipHint).not.toContain("(-");
+    expect(pl.inviteThanksLead).not.toContain("(-");
+  });
 });

@@ -32,8 +32,8 @@ export const pl = {
   categoryOther: "Inne",
   areasTitle: "Oceń poszczególne obszary",
   areasLead:
-    "Ogólna ocena to {n} gwiazdki. Oceń obszary, z których skorzystałeś(-aś). Możesz pominąć obszar, z którego nie korzystałeś(-aś).",
-  areaSkipHint: "Zostaw puste, jeśli nie korzystałeś(-aś)",
+    "Ogólna ocena to {n} na 5. Oceń obszary, z których korzystasz. Możesz pominąć obszar, z którego nie korzystasz.",
+  areaSkipHint: "Zostaw puste, jeśli nie korzystasz",
   continueButton: "Dalej",
   backToOverallScore: "Wróć do ogólnej oceny",
   detailsLabel: "Szczegóły (opcjonalnie)",
@@ -46,7 +46,7 @@ export const pl = {
   reviewFacebook: "Wystaw opinię na Facebooku",
   inviteThanksTitle: "Dziękujemy",
   inviteThanksLead:
-    "Cieszymy się, że opowiedziałeś(-aś) o pobycie. Jeśli chcesz, możesz też zostawić opinię publiczną.",
+    "Cieszymy się z opinii o pobycie. Jeśli chcesz, możesz też wystawić opinię publiczną.",
   contactStepTitle: "Czy możemy się skontaktować?",
   contactStepLead:
     "Podaj telefon lub e-mail, jeśli chcesz, abyśmy się odezwali. Możesz też przejść dalej bez danych kontaktowych.",
