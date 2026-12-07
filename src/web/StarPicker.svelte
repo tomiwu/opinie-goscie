@@ -47,7 +47,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
-    justify-content: flex-start;
+    justify-content: center;
     margin-top: 1.25rem;
   }
 

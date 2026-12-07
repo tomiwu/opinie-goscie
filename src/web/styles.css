@@ -60,6 +60,13 @@ img {
   min-height: 100dvh;
 }
 
+.page-header,
+.page-main {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
 .page-header {
   padding: 1rem 1.25rem 0.75rem;
 }
@@ -73,10 +80,8 @@ img {
 
 .logo-link {
   display: block;
-  flex: 0 0 8.25rem;
+  flex: none;
   width: 8.25rem;
-  min-width: 0;
-  padding: 0;
   border-radius: var(--r-sm);
   line-height: 0;
 }
@@ -130,7 +135,6 @@ img {
 
 .first-lead {
   margin: 0.5rem 0 0;
-  max-width: 22rem;
   color: var(--muted);
   font-size: 0.9375rem;
 }
