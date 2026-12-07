@@ -95,6 +95,25 @@ describe("sendAnswer", () => {
     expect(keys).toEqual(["og-test-answers"]);
   });
 
+  it("calls fetch with the global object as this", async () => {
+    const storage = fakeStorage();
+    const fetchImpl = function (
+      this: unknown,
+      input: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> {
+      if (this !== globalThis) throw new TypeError("Illegal invocation");
+      expect(String(input)).toBe("https://example.invalid/api/answers");
+      expect(init?.method).toBe("POST");
+      return Promise.resolve(new Response("", { status: 200 }));
+    };
+
+    const result = await sendAnswer(sampleAnswer(), deps(storage, fetchImpl));
+
+    expect(result).toEqual({ mode: "sent" });
+    expect(storage.getItem("og-queue")).toBeNull();
+  });
+
   it("returns sent on a 2xx response", async () => {
     const storage = fakeStorage();
     const fetchMock = vi.fn().mockResolvedValue(new Response("", { status: 201 }));

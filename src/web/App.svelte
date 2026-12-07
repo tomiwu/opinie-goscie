@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { endpoint, HOTEL_NAME, places, showPublicLinksAfterLowScore } from "../shared/config";
+  import { HOTEL_NAME, places, showPublicLinksAfterLowScore } from "../shared/config";
+  import { endpoint } from "./feedbackEndpoint";
   import {
     backToStars,
     initialFlowState,

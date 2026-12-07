@@ -66,7 +66,8 @@ function dropQueued(storage: StorageLike, id: string): void {
 
 async function postAnswer(deps: SendDeps, answer: Answer): Promise<boolean> {
   try {
-    const response = await deps.fetch(deps.endpoint, {
+    // Browser fetch throws when `this` is not the global object.
+    const response = await deps.fetch.call(globalThis, deps.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(answer),
