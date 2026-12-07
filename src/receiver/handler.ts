@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { validateAnswer, type Answer } from "../shared/answer.js";
+import { handleAnswersCsvGet, handleDashboardGet } from "./dashboardRoutes.js";
 import { insertAnswer } from "./db.js";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.js";
 
@@ -16,6 +17,7 @@ export type HandlerDeps = {
   clock: () => Date;
   config: ReceiverConfig;
   rateLimiter: RateLimiter;
+  dashboardToken?: string;
 };
 
 export type HandlerRequest = {
@@ -36,11 +38,32 @@ const CORS_METHODS = "POST, OPTIONS";
 const CORS_HEADERS = "Content-Type";
 
 export function handleRequest(req: HandlerRequest, deps: HandlerDeps): HandlerResponse {
-  if (req.path === "/api/answers") {
-    if (req.method === "OPTIONS") return handleOptions(req, deps);
-    if (req.method === "POST") return handlePost(req, deps);
-  }
+  const answers = routeAnswers(req, deps);
+  if (answers !== undefined) return answers;
+  const dashboard = routeDashboard(req, deps);
+  if (dashboard !== undefined) return dashboard;
   return withCors(req, deps, { status: 404, headers: {}, body: "Not found" });
+}
+
+function routeAnswers(req: HandlerRequest, deps: HandlerDeps): HandlerResponse | undefined {
+  if (requestPathname(req.path) !== "/api/answers") return undefined;
+  if (req.method === "OPTIONS") return handleOptions(req, deps);
+  if (req.method === "POST") return handlePost(req, deps);
+  return undefined;
+}
+
+function routeDashboard(req: HandlerRequest, deps: HandlerDeps): HandlerResponse | undefined {
+  if (req.method !== "GET") return undefined;
+  const pathname = requestPathname(req.path);
+  if (pathname === "/dashboard") return handleDashboardGet(req, deps.db, deps.dashboardToken);
+  if (pathname === "/api/answers.csv") {
+    return handleAnswersCsvGet(req, deps.db, deps.dashboardToken);
+  }
+  return undefined;
+}
+
+function requestPathname(path: string): string {
+  return new URL(path, "http://localhost").pathname;
 }
 
 function requestOrigin(req: HandlerRequest): string {
