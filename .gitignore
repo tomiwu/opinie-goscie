@@ -17,3 +17,5 @@ receiver-data/
 *.sqlite
 *.sqlite-*
 .npm-cache/
+qr/*
+!qr/.gitkeep
