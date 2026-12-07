@@ -290,6 +290,8 @@ describe("GET /dashboard and GET /api/answers.csv", () => {
     expect(res.body).toContain("&lt;img");
     expect(res.body).not.toContain("<img onerror");
     expect(res.body).toContain("var(--paper)");
+    expect(res.body).toContain("Fraunces");
+    expect(res.body).toContain('lang="en"');
     expect(res.body).toMatch(/5[\s\S]*4[\s\S]*3[\s\S]*2[\s\S]*1/);
   });
 
@@ -323,6 +325,7 @@ describe("GET /dashboard and GET /api/answers.csv", () => {
     const body = res.body ?? "";
     expect(body.indexOf("newer-recep")).toBeLessThan(body.indexOf("older-recep"));
     expect(body).not.toContain("rest-only");
+    expect(body).toContain('href="/api/answers.csv?stars=low&amp;place=reception"');
   });
 
   it("exports CSV with BOM and semicolon separator", () => {
@@ -362,6 +365,62 @@ describe("GET /dashboard and GET /api/answers.csv", () => {
       deps,
     );
     expect(res.status).toBe(200);
+    expect(res.body).not.toContain("secret");
+  });
+
+  it("keeps a matching query token in the filter form", () => {
+    const token = `a&b"<`;
+    const deps = depsWithDashboard(NOW, token);
+    const res = handleRequest(
+      {
+        method: "GET",
+        path: `/dashboard?token=${encodeURIComponent(token)}`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(res.body).toContain('name="token" value="a&amp;b&quot;&lt;"');
+  });
+
+  it("returns 401 for CSV when the token is missing and hides rows", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(deps, { details: "hidden-row" });
+    const res = handleRequest(
+      { method: "GET", path: "/api/answers.csv", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    expect(res.status).toBe(401);
+    expect(res.body).not.toContain("hidden-row");
+  });
+
+  it("exports CSV for a matching query token and the same filters", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(
+      deps,
+      { id: idFor(1), place: "reception", details: "keep-me", stars: 2 },
+      "2026-01-10T10:00:00.000Z",
+    );
+    seedAnswer(
+      deps,
+      { id: idFor(2), place: "restaurant", details: "drop-me", stars: 2 },
+      "2026-01-11T10:00:00.000Z",
+    );
+    const res = handleRequest(
+      {
+        method: "GET",
+        path: "/api/answers.csv?token=secret&place=reception",
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    const csv = res.body ?? "";
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv).toContain("keep-me");
+    expect(csv).not.toContain("drop-me");
   });
 });
 

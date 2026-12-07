@@ -11,10 +11,11 @@ describe("formatWarsawDateTime", () => {
 });
 
 describe("warsawDayBoundsUtc", () => {
-  it("returns ISO bounds for a calendar day in Warsaw", () => {
-    const start = warsawDayBoundsUtc("2026-01-15", false);
-    const end = warsawDayBoundsUtc("2026-01-15", true);
-    expect(start < end).toBe(true);
-    expect(formatWarsawDateTime(start)).toMatch(/15[./]01[./]2026/);
+  it("returns UTC bounds for a Warsaw calendar day", () => {
+    expect(warsawDayBoundsUtc("2026-01-15", false)).toBe("2026-01-14T23:00:00.000Z");
+    expect(warsawDayBoundsUtc("2026-01-15", true)).toBe("2026-01-15T22:59:59.999Z");
+    expect(formatWarsawDateTime("2026-01-15T22:59:59.999Z")).toMatch(/15[./]01[./]2026/);
+    expect(warsawDayBoundsUtc("2026-03-29", true)).toBe("2026-03-29T21:59:59.999Z");
+    expect(warsawDayBoundsUtc("2026-10-25", true)).toBe("2026-10-25T22:59:59.999Z");
   });
 });

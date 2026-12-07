@@ -13,16 +13,8 @@ export function formatWarsawDateTime(iso: string): string {
 }
 
 export function warsawDayBoundsUtc(isoDate: string, end: boolean): string {
-  if (end) return warsawEndUtc(isoDate);
-  return warsawStartUtc(isoDate);
-}
-
-function warsawStartUtc(isoDate: string): string {
+  if (end) return warsawInstantUtc(isoDate, 23, 59, 59, 999);
   return warsawInstantUtc(isoDate, 0, 0, 0, 0);
-}
-
-function warsawEndUtc(isoDate: string): string {
-  return warsawInstantUtc(isoDate, 23, 59, 59, 999);
 }
 
 function warsawInstantUtc(
@@ -56,7 +48,7 @@ function zonedInstantUtc(
 function zoneOffsetMs(timeZone: string, date: Date): number {
   const dtf = new Intl.DateTimeFormat("en-US", {
     timeZone,
-    hour12: false,
+    hourCycle: "h23",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -64,7 +56,7 @@ function zoneOffsetMs(timeZone: string, date: Date): number {
     minute: "2-digit",
     second: "2-digit",
   });
-  const parts = Object.fromEntries(dtf.formatToParts(date).map((p) => [p.type, p.value]));
+  const parts = Object.fromEntries(dtf.formatToParts(date).map((part) => [part.type, part.value]));
   const asUtc = Date.UTC(
     Number(parts["year"]),
     Number(parts["month"]) - 1,
@@ -72,6 +64,7 @@ function zoneOffsetMs(timeZone: string, date: Date): number {
     Number(parts["hour"]),
     Number(parts["minute"]),
     Number(parts["second"]),
+    date.getMilliseconds(),
   );
   return asUtc - date.getTime();
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Answer } from "../shared/answer.js";
-import { listAnswers, openDb } from "./db.js";
+import { insertAnswer, listAnswers, openDb } from "./db.js";
 
 const BASE: Answer = {
   id: "550e8400-e29b-41d4-a716-446655440000",
@@ -61,4 +61,29 @@ describe("listAnswers date filters", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.details).toBe("in-range");
   });
+
+  it("includes Warsaw midnight and excludes the next midnight", () => {
+    const db = openDb(":memory:");
+    insertAnswer(
+      db,
+      row("00000000-0000-4000-8000-000000000010", "start"),
+      "2026-01-14T23:00:00.000Z",
+    );
+    insertAnswer(
+      db,
+      row("00000000-0000-4000-8000-000000000011", "end"),
+      "2026-01-15T22:59:59.999Z",
+    );
+    insertAnswer(
+      db,
+      row("00000000-0000-4000-8000-000000000012", "next"),
+      "2026-01-15T23:00:00.000Z",
+    );
+    const rows = listAnswers(db, { from: "2026-01-15", to: "2026-01-15" });
+    expect(rows.map((item) => item.details)).toEqual(["end", "start"]);
+  });
 });
+
+function row(id: string, details: string): Answer {
+  return { ...BASE, id, details };
+}

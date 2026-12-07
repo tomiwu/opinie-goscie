@@ -32,9 +32,8 @@ function parseStarFilter(raw: string | null): DashboardFilters["stars"] | undefi
 }
 
 function parseStarNumber(raw: string): 1 | 2 | 3 | 4 | 5 | undefined {
-  const value = Number.parseInt(raw, 10);
-  if (value >= 1 && value <= 5) return value as 1 | 2 | 3 | 4 | 5;
-  return undefined;
+  if (!/^[1-5]$/.test(raw)) return undefined;
+  return Number(raw) as 1 | 2 | 3 | 4 | 5;
 }
 
 function readPlace(raw: string | null, filters: DashboardFilters): void {
@@ -44,5 +43,14 @@ function readPlace(raw: string | null, filters: DashboardFilters): void {
 
 function readDate(raw: string | null, key: "from" | "to", filters: DashboardFilters): void {
   if (raw === null || raw === "") return;
-  if (DATE_RE.test(raw)) filters[key] = raw;
+  if (isCalendarDate(raw)) filters[key] = raw;
+}
+
+function isCalendarDate(raw: string): boolean {
+  if (!DATE_RE.test(raw)) return false;
+  const year = Number(raw.slice(0, 4));
+  const month = Number(raw.slice(5, 7));
+  const day = Number(raw.slice(8, 10));
+  const iso = new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+  return iso === raw;
 }

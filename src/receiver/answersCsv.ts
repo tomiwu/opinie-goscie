@@ -37,9 +37,17 @@ function rowLine(row: StoredAnswerRow, formatDate: (iso: string) => string): str
     .join(SEP);
 }
 
+const EXCEL_FORMULA = /^[=+\-@\t\r]/;
+
 function csvField(value: string): string {
-  if (!needsQuotes(value)) return value;
-  return `"${value.replace(/"/g, '""')}"`;
+  const text = excelText(value);
+  if (!needsQuotes(text)) return text;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function excelText(value: string): string {
+  if (!EXCEL_FORMULA.test(value)) return value;
+  return `'${value}`;
 }
 
 function needsQuotes(value: string): boolean {

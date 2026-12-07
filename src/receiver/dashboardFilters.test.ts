@@ -18,6 +18,14 @@ describe("parseDashboardFilters", () => {
 
   it("ignores invalid filter values", () => {
     expect(parseDashboardFilters(new URLSearchParams("stars=9")).stars).toBeUndefined();
+    expect(parseDashboardFilters(new URLSearchParams("stars=1abc")).stars).toBeUndefined();
     expect(parseDashboardFilters(new URLSearchParams("place=evil!")).place).toBeUndefined();
+    expect(parseDashboardFilters(new URLSearchParams("from=not-a-date")).from).toBeUndefined();
+    expect(parseDashboardFilters(new URLSearchParams("from=2026-02-31")).from).toBeUndefined();
+    expect(parseDashboardFilters(new URLSearchParams("to=2026-02-29")).to).toBeUndefined();
+  });
+
+  it("keeps a real leap day", () => {
+    expect(parseDashboardFilters(new URLSearchParams("from=2024-02-29")).from).toBe("2024-02-29");
   });
 });

@@ -30,4 +30,14 @@ describe("renderAnswersCsv", () => {
     const csv = renderAnswersCsv([ROW], () => "2026-01-15");
     expect(csv).toContain('"Line;break\nok"');
   });
+
+  it("prefixes Excel formula cells and still quotes separators", () => {
+    const csv = renderAnswersCsv(
+      [{ ...ROW, details: "=1+1", contact: "+48 600 000 000", room: "-1;2" }],
+      () => "2026-01-15",
+    );
+    expect(csv).toContain("'=1+1");
+    expect(csv).toContain("'+48 600 000 000");
+    expect(csv).toContain('"\'-1;2"');
+  });
 });

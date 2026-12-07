@@ -50,8 +50,19 @@ function handleDashboardRoute(
     filters,
     queryString,
     formatDate: formatWarsawDateTime,
+    formToken: queryTokenForForm(dashboardToken, url.searchParams),
   });
   return { status: 200, headers: { "content-type": "text/html; charset=utf-8" }, body };
+}
+
+function queryTokenForForm(
+  dashboardToken: string | undefined,
+  params: URLSearchParams,
+): string | undefined {
+  if (dashboardToken === undefined) return undefined;
+  const queryToken = params.get("token");
+  if (queryToken !== dashboardToken) return undefined;
+  return queryToken;
 }
 
 function csvResponse(rows: ReturnType<typeof listAnswers>): HandlerResponse {

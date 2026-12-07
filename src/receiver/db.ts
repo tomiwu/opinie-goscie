@@ -68,8 +68,14 @@ export type StoredAnswerRow = Answer & { receivedAt: string };
 
 export type StarCounts = Record<1 | 2 | 3 | 4 | 5, number>;
 
+const LIST_SQL =
+  "SELECT id, created_at, place, lang, stars, categories, details, room, contact, contact_consent, public_choice, received_at FROM answers";
+const COUNT_SQL = "SELECT stars, COUNT(*) AS c FROM answers";
+
 export function listAnswers(db: DatabaseSync, filters: DashboardFilters): StoredAnswerRow[] {
-  const { sql, params } = buildListQuery(filters, true);
+  const params: (string | number)[] = [];
+  const where = whereClauses(filters, true, params);
+  const sql = `${appendWhere(LIST_SQL, where)} ORDER BY received_at DESC`;
   const rows = db.prepare(sql).all(...params) as Record<string, unknown>[];
   return rows.map(rowToStored);
 }
@@ -77,13 +83,14 @@ export function listAnswers(db: DatabaseSync, filters: DashboardFilters): Stored
 export function countStars(db: DatabaseSync, filters: DashboardFilters): StarCounts {
   const params: (string | number)[] = [];
   const where = whereClauses(filters, false, params);
-  const base = "SELECT stars, COUNT(*) AS c FROM answers";
-  const sql =
-    where.length === 0
-      ? `${base} GROUP BY stars ORDER BY stars DESC`
-      : `${base} WHERE ${where.join(" AND ")} GROUP BY stars ORDER BY stars DESC`;
+  const sql = `${appendWhere(COUNT_SQL, where)} GROUP BY stars ORDER BY stars DESC`;
   const rows = db.prepare(sql).all(...params) as { stars: number; c: number }[];
   return rowsToStarCounts(rows);
+}
+
+function appendWhere(base: string, where: string[]): string {
+  if (where.length === 0) return base;
+  return `${base} WHERE ${where.join(" AND ")}`;
 }
 
 function rowsToStarCounts(rows: { stars: number; c: number }[]): StarCounts {
@@ -93,19 +100,6 @@ function rowsToStarCounts(rows: { stars: number; c: number }[]): StarCounts {
     if (star >= 1 && star <= 5) counts[star as 1 | 2 | 3 | 4 | 5] = row.c;
   }
   return counts;
-}
-
-type QueryParts = { sql: string; params: (string | number)[] };
-
-function buildListQuery(filters: DashboardFilters, includeStarFilter: boolean): QueryParts {
-  const params: (string | number)[] = [];
-  const where = whereClauses(filters, includeStarFilter, params);
-  const sql =
-    where.length === 0
-      ? "SELECT id, created_at, place, lang, stars, categories, details, room, contact, contact_consent, public_choice, received_at FROM answers"
-      : `SELECT id, created_at, place, lang, stars, categories, details, room, contact, contact_consent, public_choice, received_at FROM answers WHERE ${where.join(" AND ")}`;
-  const ordered = includeStarFilter ? `${sql} ORDER BY received_at DESC` : sql;
-  return { sql: ordered, params };
 }
 
 function whereClauses(
