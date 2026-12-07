@@ -424,6 +424,151 @@ describe("GET /dashboard and GET /api/answers.csv", () => {
   });
 });
 
+describe("POST /api/answers/:id/delete", () => {
+  it("deletes one answer and redirects to the dashboard", () => {
+    const deps = depsWithDashboard(NOW);
+    seedAnswer(deps, { id: idFor(5), details: "remove-me" });
+    const id = idFor(5);
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${id}/delete`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers["location"]).toBe("/dashboard");
+    expect(findAnswer(deps.db, id)).toBeNull();
+  });
+
+  it("returns 401 when DASHBOARD_TOKEN is set and the request has no token", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(deps, { id: idFor(6) });
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${idFor(6)}/delete`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(401);
+    expect(findAnswer(deps.db, idFor(6))).not.toBeNull();
+  });
+
+  it("allows delete with a bearer token", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    const id = idFor(7);
+    seedAnswer(deps, { id });
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${id}/delete`,
+        headers: { authorization: "Bearer secret" },
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers["location"]).toBe("/dashboard");
+    expect(findAnswer(deps.db, id)).toBeNull();
+  });
+
+  it("returns 401 for a wrong query token and keeps the answer", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    const id = idFor(12);
+    seedAnswer(deps, { id });
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${id}/delete?token=wrong`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(401);
+    expect(findAnswer(deps.db, id)).not.toBeNull();
+  });
+
+  it("deletes with the query token and returns to the same filters", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    const id = idFor(9);
+    const query = "token=secret&stars=low&place=reception&from=2026-01-01&to=2026-01-15";
+    seedAnswer(deps, { id, details: "remove-me" });
+    seedAnswer(deps, { id: idFor(10), details: "keep-me" });
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${id}/delete?${query}`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers["location"]).toBe(`/dashboard?${query}`);
+    expect(findAnswer(deps.db, id)).toBeNull();
+    expect(findAnswer(deps.db, idFor(10))?.details).toBe("keep-me");
+  });
+
+  it("returns 404 when the id is unknown", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${idFor(11)}/delete?token=secret`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(404);
+    expect(res.body).toBe("Not found");
+  });
+
+  it("shows a Delete button on the dashboard for each row", () => {
+    const id = idFor(8);
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(deps, { id });
+    const res = handleRequest(
+      {
+        method: "GET",
+        path: "/dashboard?token=secret",
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    const body = res.body ?? "";
+    expect(body).toContain("Delete</button>");
+    expect(body).toContain(`/api/answers/${id}/delete?token=secret`);
+  });
+
+  it("keeps dashboard filters on the Delete action", () => {
+    const id = idFor(13);
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(deps, { id });
+    const res = handleRequest(
+      {
+        method: "GET",
+        path: "/dashboard?token=secret&stars=low&place=reception&from=2026-01-01&to=2026-01-15",
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    const query =
+      "token=secret&amp;stars=low&amp;place=reception&amp;from=2026-01-01&amp;to=2026-01-15";
+    expect(res.body).toContain(`/api/answers/${id}/delete?${query}`);
+  });
+});
+
 describe("handleRequest other routes", () => {
   it("replies 404 for unknown paths", () => {
     const deps = baseDeps(NOW);

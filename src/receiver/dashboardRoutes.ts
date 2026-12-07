@@ -3,7 +3,7 @@ import { renderAnswersCsv } from "./answersCsv.js";
 import { dashboardAuthorized } from "./dashboardAuth.js";
 import { parseDashboardFilters } from "./dashboardFilters.js";
 import { renderDashboardHtml } from "./dashboardHtml.js";
-import { countStars, listAnswers } from "./db.js";
+import { countStars, deleteAnswer, listAnswers } from "./db.js";
 import { formatWarsawDateTime } from "./formatWarsaw.js";
 import type { HandlerRequest, HandlerResponse } from "./handler.js";
 
@@ -23,6 +23,24 @@ export function handleAnswersCsvGet(
   return handleDashboardRoute(req, db, dashboardToken, "csv");
 }
 
+export function handleAnswerDeletePost(
+  req: HandlerRequest,
+  db: DatabaseSync,
+  dashboardToken: string | undefined,
+  answerId: string,
+): HandlerResponse {
+  const url = new URL(req.path, "http://localhost");
+  if (!dashboardAuthorized(dashboardToken, req.headers, url.searchParams)) {
+    return plain(401, "Unauthorized");
+  }
+  if (!deleteAnswer(db, answerId)) return plain(404, "Not found");
+  return { status: 303, headers: { location: `/dashboard${url.search}` } };
+}
+
+function plain(status: number, body: string): HandlerResponse {
+  return { status, headers: { "content-type": "text/plain; charset=utf-8" }, body };
+}
+
 type DashboardKind = "html" | "csv";
 
 function handleDashboardRoute(
@@ -33,11 +51,7 @@ function handleDashboardRoute(
 ): HandlerResponse {
   const url = new URL(req.path, "http://localhost");
   if (!dashboardAuthorized(dashboardToken, req.headers, url.searchParams)) {
-    return {
-      status: 401,
-      headers: { "content-type": "text/plain; charset=utf-8" },
-      body: "Unauthorized",
-    };
+    return plain(401, "Unauthorized");
   }
   const filters = parseDashboardFilters(url.searchParams);
   const rows = listAnswers(db, filters);
