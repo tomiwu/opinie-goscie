@@ -79,6 +79,7 @@ for (const { playwrightLocale, lang } of FLOW_V2_LOCALES) {
       await page.getByRole("button", { name: t(lang, "continueButton") }).click();
       await expect(page.getByRole("heading", { name: t(lang, "contactStepTitle") })).toBeVisible();
       await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: t(lang, "reviewFacebook") })).toHaveCount(0);
       await page.getByRole("checkbox", { name: t(lang, "consentText") }).check();
       await page.getByLabel(t(lang, "contactLabel")).fill("test@example.com");
       await page.getByRole("button", { name: t(lang, "sendButton") }).click();
@@ -94,6 +95,7 @@ for (const { playwrightLocale, lang } of FLOW_V2_LOCALES) {
       await page.getByRole("button", { name: t(lang, "continueButton") }).click();
       await expect(page.getByRole("heading", { name: t(lang, "contactStepTitle") })).toBeVisible();
       await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: t(lang, "reviewFacebook") })).toHaveCount(0);
     });
 
     test("4 stars with no area rated leads to invitation", async ({ page }) => {

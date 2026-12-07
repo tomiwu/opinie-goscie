@@ -3,6 +3,7 @@
   import type { ContactSubmit } from "../shared/flow";
   import type { Lang } from "../shared/lang";
   import { t } from "../shared/i18n";
+  import BackToStarsButton from "./BackToStarsButton.svelte";
   import { contactForSubmit } from "./contactField";
   import { HONEYPOT_FIELD_NAME } from "./honeypot";
 
@@ -28,11 +29,6 @@
     onDecline(honeypot);
   }
 </script>
-
-<button type="button" class="back-link" onclick={onBack}>{t(lang, "backToOverallScore")}</button>
-
-<h2 class="step-title">{t(lang, "contactStepTitle")}</h2>
-<p class="step-lead">{t(lang, "contactStepLead")}</p>
 
 <form class="contact-form" onsubmit={submit}>
   <label class="field-label" for="contact-field">{t(lang, "contactLabel")}</label>
@@ -65,37 +61,9 @@
   <button type="button" class="decline-btn" onclick={decline}>{t(lang, "contactDecline")}</button>
 </form>
 
+<BackToStarsButton {lang} labelKey="backToAreas" {onBack} />
+
 <style>
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target-min);
-    margin-bottom: 1rem;
-    padding: 0.25rem 0;
-    border: none;
-    background: none;
-    color: var(--link);
-    font: inherit;
-    font-size: 0.9375rem;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  .step-title {
-    margin: 0 0 0.5rem;
-    font-family: var(--serif);
-    font-weight: 500;
-    font-size: 1.25rem;
-    line-height: 1.35;
-  }
-
-  .step-lead {
-    margin: 0 0 1.25rem;
-    color: var(--muted);
-    font-size: 0.9375rem;
-    line-height: 1.45;
-  }
-
   .contact-form {
     display: flex;
     flex-direction: column;

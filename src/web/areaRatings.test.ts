@@ -12,6 +12,11 @@ describe("areaLabelKey", () => {
     expect(areaLabelKey("staff", "restaurant")).toBe("categoryService");
     expect(areaLabelKey("noise", "restaurant")).toBe("categoryAtmosphere");
   });
+
+  it("uses the stay label when the restaurant list has no name for the area", () => {
+    expect(areaLabelKey("room", "restaurant")).toBe("categoryRoom");
+    expect(areaLabelKey("spa", "unknown")).toBe("categorySpa");
+  });
 });
 
 describe("setAreaScore", () => {

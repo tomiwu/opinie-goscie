@@ -37,6 +37,7 @@ export const de = {
   areaClearRating: "Bewertung löschen",
   continueButton: "Weiter",
   backToOverallScore: "Zurück zur Gesamtbewertung",
+  backToAreas: "Zurück zu den Bereichen",
   detailsLabel: "Details (optional)",
   contactLabel: "Telefon oder E-Mail (optional)",
   consentText:

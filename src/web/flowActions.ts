@@ -1,6 +1,5 @@
 import {
   declineContact,
-  shouldDispatchOnContactComplete,
   shouldDispatchOnEnterInvite,
   submitAreas,
   submitContact,
@@ -20,10 +19,9 @@ export async function continueFromAreas(
   storage: StorageLike,
   commit: (next: FlowState) => void,
 ): Promise<void> {
-  const prev = state.step;
   const next = submitAreas(state, fields);
   commit(next);
-  if (next !== state && shouldDispatchOnEnterInvite(next.step, prev)) {
+  if (next !== state && shouldDispatchOnEnterInvite(next.step, state.step)) {
     await dispatchFlowAnswer(next, ctx, storage);
   }
 }
@@ -36,16 +34,7 @@ export async function completeContactStep(
   storage: StorageLike,
   commit: (next: FlowState) => void,
 ): Promise<void> {
-  const prev = state.step;
-  const next = submitContact(state, fields);
-  commit(next);
-  if (
-    next !== state &&
-    shouldDispatchOnContactComplete(next.step, prev) &&
-    !isHoneypotFilled(honeypot)
-  ) {
-    await dispatchFlowAnswer(next, ctx, storage);
-  }
+  await finishContact(state, submitContact(state, fields), honeypot, ctx, storage, commit);
 }
 
 export async function skipContactStep(
@@ -55,16 +44,20 @@ export async function skipContactStep(
   storage: StorageLike,
   commit: (next: FlowState) => void,
 ): Promise<void> {
-  const prev = state.step;
-  const next = declineContact(state);
+  await finishContact(state, declineContact(state), honeypot, ctx, storage, commit);
+}
+
+async function finishContact(
+  prev: FlowState,
+  next: FlowState,
+  honeypot: string,
+  ctx: FlowContext,
+  storage: StorageLike,
+  commit: (next: FlowState) => void,
+): Promise<void> {
   commit(next);
-  if (
-    next !== state &&
-    shouldDispatchOnContactComplete(next.step, prev) &&
-    !isHoneypotFilled(honeypot)
-  ) {
-    await dispatchFlowAnswer(next, ctx, storage);
-  }
+  if (next === prev || isHoneypotFilled(honeypot)) return;
+  await dispatchFlowAnswer(next, ctx, storage);
 }
 
 export async function dispatchInviteIfNeeded(

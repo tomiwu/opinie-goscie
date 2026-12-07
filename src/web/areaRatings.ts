@@ -22,11 +22,8 @@ const RESTAURANT_LABELS: Partial<Record<Area, MessageKey>> = {
 };
 
 export function areaLabelKey(area: Area, place: string): MessageKey {
-  if (place === "restaurant") {
-    const label = RESTAURANT_LABELS[area];
-    if (label) return label;
-  }
-  return STAY_LABELS[area];
+  if (place !== "restaurant") return STAY_LABELS[area];
+  return RESTAURANT_LABELS[area] ?? STAY_LABELS[area];
 }
 
 export function areasLeadText(lang: Lang, stars: StarRating): string {
@@ -38,16 +35,10 @@ export function setAreaScore(
   area: Area,
   rating: StarRating | null,
 ): CategoryScores {
-  const next = { ...scores };
   if (rating === null) {
     return Object.fromEntries(
-      Object.entries(next).filter(([key]) => key !== area),
+      Object.entries(scores).filter(([key]) => key !== area),
     ) as CategoryScores;
   }
-  next[area] = rating;
-  return next;
-}
-
-export function areaScoreValue(scores: CategoryScores, area: Area): StarRating | null {
-  return scores[area] ?? null;
+  return { ...scores, [area]: rating };
 }

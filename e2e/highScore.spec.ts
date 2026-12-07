@@ -36,7 +36,7 @@ test("5-star and area path screens work in every language", async ({ page }) => 
   for (const lang of LANGS) {
     await page.getByRole("button", { name: lang.toUpperCase(), exact: true }).click();
     await expect(
-      page.getByRole("heading", { level: 2, name: t(lang, "thanksFive") }),
+      page.getByRole("heading", { level: 1, name: t(lang, "thanksFive") }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toBeVisible();
     await expect(page.getByRole("link", { name: t(lang, "reviewFacebook") })).toBeVisible();

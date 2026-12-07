@@ -1,33 +1,23 @@
 <script lang="ts">
   import type { PublicChoice } from "../shared/answer";
   import type { Lang } from "../shared/lang";
-  import type { MessageKey } from "../shared/i18n/en";
   import { t } from "../shared/i18n";
   import { reviewUrl } from "./reviewClick";
   import BackToStarsButton from "./BackToStarsButton.svelte";
 
   type Props = {
     lang: Lang;
-    headingKey: MessageKey;
-    showLead: boolean;
     onChoose: (choice: Exclude<PublicChoice, null>) => void;
     onBack: () => void;
   };
 
-  let { lang, headingKey, showLead, onChoose, onBack }: Props = $props();
+  let { lang, onChoose, onBack }: Props = $props();
 
   function onLinkClick(choice: Exclude<PublicChoice, null>, event: MouseEvent): void {
     event.preventDefault();
     onChoose(choice);
   }
 </script>
-
-<BackToStarsButton {lang} {onBack} />
-
-<h2 class="thanks-heading">{t(lang, headingKey)}</h2>
-{#if showLead}
-  <p class="invite-lead">{t(lang, "inviteThanksLead")}</p>
-{/if}
 
 <div class="review-actions">
   <a
@@ -50,22 +40,9 @@
   </a>
 </div>
 
+<BackToStarsButton {lang} {onBack} />
+
 <style>
-  .thanks-heading {
-    margin: 0 0 0.75rem;
-    font-family: var(--serif);
-    font-weight: 500;
-    font-size: 1.25rem;
-    line-height: 1.35;
-  }
-
-  .invite-lead {
-    margin: 0 0 1.25rem;
-    color: var(--muted);
-    font-size: 0.9375rem;
-    line-height: 1.45;
-  }
-
   .review-actions {
     display: flex;
     flex-direction: column;

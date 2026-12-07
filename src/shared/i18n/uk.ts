@@ -37,6 +37,7 @@ export const uk = {
   areaClearRating: "Скинути оцінку",
   continueButton: "Далі",
   backToOverallScore: "Назад до загальної оцінки",
+  backToAreas: "Назад до оцінок зон",
   detailsLabel: "Деталі (необов’язково)",
   contactLabel: "Телефон або e-mail (необов’язково)",
   consentText:

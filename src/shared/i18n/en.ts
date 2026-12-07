@@ -35,6 +35,7 @@ export const en = {
   areaClearRating: "Clear rating",
   continueButton: "Continue",
   backToOverallScore: "Back to overall score",
+  backToAreas: "Back to area ratings",
   detailsLabel: "Details (optional)",
   contactLabel: "Phone or email (optional)",
   consentText:

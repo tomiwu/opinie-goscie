@@ -50,10 +50,31 @@ describe("flowActions", () => {
     expect(dispatch.dispatchFlowAnswer).toHaveBeenCalledTimes(1);
   });
 
+  it("does not dispatch when areas lead to contact", async () => {
+    vi.spyOn(dispatch, "dispatchFlowAnswer").mockResolvedValue(undefined);
+    const start = selectStars(initialFlowState(), 2);
+    await continueFromAreas(start, { categoryScores: { spa: 1 } }, ctx, memory(), () => {});
+    expect(dispatch.dispatchFlowAnswer).not.toHaveBeenCalled();
+  });
+
   it("skips dispatch when honeypot is filled", async () => {
     vi.spyOn(dispatch, "dispatchFlowAnswer").mockResolvedValue(undefined);
     const contact = submitAreas(selectStars(initialFlowState(), 2), { categoryScores: { spa: 2 } });
     await skipContactStep(contact, "bot", ctx, memory(), () => {});
+    await completeContactStep(
+      contact,
+      { contact: "test@example.com", contactConsent: true },
+      "bot",
+      ctx,
+      memory(),
+      () => {},
+    );
+    expect(dispatch.dispatchFlowAnswer).not.toHaveBeenCalled();
+  });
+
+  it("does not dispatch when the step is not contact", async () => {
+    vi.spyOn(dispatch, "dispatchFlowAnswer").mockResolvedValue(undefined);
+    await skipContactStep(initialFlowState(), "", ctx, memory(), () => {});
     expect(dispatch.dispatchFlowAnswer).not.toHaveBeenCalled();
   });
 });

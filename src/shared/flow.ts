@@ -23,10 +23,6 @@ export type FlowState = {
   publicChoice: PublicChoice;
 };
 
-export type FlowConfig = {
-  showPublicLinksAfterLowScore: boolean;
-};
-
 export type FlowContext = {
   place: string;
   lang: Lang;
@@ -68,7 +64,7 @@ function stepAfterStars(stars: StarRating): Step {
 
 export function setRoomOnStars(state: FlowState, room: string): FlowState {
   if (state.step !== "stars") return state;
-  return { ...state, room: room.trim().slice(0, 10) };
+  return { ...state, room: room.slice(0, 10) };
 }
 
 export function selectStars(state: FlowState, stars: StarRating): FlowState {
@@ -79,6 +75,15 @@ export function selectStars(state: FlowState, stars: StarRating): FlowState {
 
 function inviteAfterAreas(stars: StarRating, categoryScores: CategoryScores): Step {
   return shouldInvitePublic(stars, categoryScores) ? "invite" : "contact";
+}
+
+export function setAreaFields(
+  state: FlowState,
+  categoryScores: CategoryScores,
+  details: string,
+): FlowState {
+  if (state.step !== "areas") return state;
+  return { ...state, categoryScores, details };
 }
 
 export function submitAreas(state: FlowState, fields: AreasSubmit): FlowState {
@@ -124,16 +129,6 @@ export function backFromInvite(state: FlowState): FlowState {
 export function backFromContact(state: FlowState): FlowState {
   if (state.step !== "contact") return state;
   return { ...state, step: "areas", contact: "", contactConsent: false };
-}
-
-export function backToStars(state: FlowState): FlowState {
-  return backFromInvite(state);
-}
-
-export function showSmallPublicLinks(state: FlowState, config: FlowConfig): boolean {
-  void state;
-  void config;
-  return false;
 }
 
 function compactScores(scores: CategoryScores): CategoryScores {

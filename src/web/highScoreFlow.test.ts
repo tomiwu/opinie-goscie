@@ -52,9 +52,11 @@ describe("guest flow v2", () => {
   });
 
   it("shows the area screen for 4 stars and invites with no area rated", async () => {
-    const { getByRole, getByText } = render(App);
+    const { getByRole, getByText, queryByText } = render(App);
     await fireEvent.click(getByRole("radio", { name: t("en", "starAria4") }));
-    expect(getByText(t("en", "areasTitle"))).toBeTruthy();
+    expect(getByRole("heading", { level: 1, name: t("en", "areasTitle") })).toBeTruthy();
+    expect(getByText(t("en", "areasLead").replace("{n}", "4"))).toBeTruthy();
+    expect(queryByText(t("en", "firstLead"))).toBeNull();
     await fireEvent.click(getByRole("button", { name: t("en", "continueButton") }));
     await waitFor(() => expect(readTestAnswers()).toHaveLength(1));
     expect(getByRole("link", { name: t("en", "reviewGoogle") })).toBeTruthy();
@@ -87,16 +89,89 @@ describe("guest flow v2", () => {
   });
 
   it("shows invite and area screens in every language", async () => {
-    const { getByRole, getByText } = render(App);
+    const { getByRole, getByText, queryByRole } = render(App);
     for (const lang of LANGS) {
       await fireEvent.click(getByRole("button", { name: new RegExp(`^${lang.toUpperCase()}$`) }));
       await fireEvent.click(getByRole("radio", { name: t(lang, "starAria5") }));
-      expect(getByRole("heading", { level: 2, name: t(lang, "thanksFive") })).toBeTruthy();
+      expect(getByRole("heading", { level: 1, name: t(lang, "thanksFive") })).toBeTruthy();
+      expect(queryByRole("heading", { name: t(lang, "questionStay") })).toBeNull();
       await fireEvent.click(getByRole("button", { name: t(lang, "backToStars") }));
 
       await fireEvent.click(getByRole("radio", { name: t(lang, "starAria4") }));
       expect(getByText(t(lang, "areasTitle"))).toBeTruthy();
       await fireEvent.click(getByRole("button", { name: t(lang, "backToOverallScore") }));
     }
+  });
+
+  it("keeps a space inside the room number in the sent answer", async () => {
+    const { getByRole, getByLabelText } = render(App);
+    await fireEvent.input(getByLabelText(t("en", "roomLabel")), { target: { value: "12 A" } });
+    await fireEvent.click(getByRole("radio", { name: t("en", "starAria5") }));
+    await waitFor(() => {
+      expect(readTestAnswers()[0]).toMatchObject({ room: "12 A" });
+    });
+  });
+
+  it("keeps area ratings when the guest goes back from the invitation", async () => {
+    const { getByRole, getByLabelText, getByText } = render(App);
+    await fireEvent.click(getByRole("radio", { name: t("en", "starAria3") }));
+    const roomRow = (): HTMLElement =>
+      getByText(t("en", "categoryRoom")).closest(".area-row") as HTMLElement;
+    await fireEvent.click(within(roomRow()).getByRole("radio", { name: t("en", "starAria5") }));
+    await fireEvent.input(getByLabelText(t("en", "detailsLabel")), { target: { value: "Quiet" } });
+    await fireEvent.click(getByRole("button", { name: t("en", "continueButton") }));
+    await fireEvent.click(getByRole("button", { name: t("en", "backToStars") }));
+    expect(
+      within(roomRow())
+        .getByRole("radio", { name: t("en", "starAria5") })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    expect((getByLabelText(t("en", "detailsLabel")) as HTMLTextAreaElement).value).toBe("Quiet");
+    await fireEvent.click(getByRole("button", { name: t("en", "continueButton") }));
+    expect(getByRole("link", { name: t("en", "reviewGoogle") })).toBeTruthy();
+  });
+
+  it("goes back from contact to the saved area rating", async () => {
+    const { getByRole, getByText } = render(App);
+    await fireEvent.click(getByRole("radio", { name: t("en", "starAria3") }));
+    const roomRow = (): HTMLElement =>
+      getByText(t("en", "categoryRoom")).closest(".area-row") as HTMLElement;
+    await fireEvent.click(within(roomRow()).getByRole("radio", { name: t("en", "starAria2") }));
+    await fireEvent.click(getByRole("button", { name: t("en", "continueButton") }));
+    await fireEvent.click(getByRole("button", { name: t("en", "backToAreas") }));
+    expect(getByRole("heading", { level: 1, name: t("en", "areasTitle") })).toBeTruthy();
+    expect(
+      within(roomRow())
+        .getByRole("radio", { name: t("en", "starAria2") })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("clears one area rating", async () => {
+    const { getByRole, getByText } = render(App);
+    await fireEvent.click(getByRole("radio", { name: t("en", "starAria3") }));
+    const roomRow = (): HTMLElement =>
+      getByText(t("en", "categoryRoom")).closest(".area-row") as HTMLElement;
+    await fireEvent.click(within(roomRow()).getByRole("radio", { name: t("en", "starAria4") }));
+    await fireEvent.click(
+      within(roomRow()).getByRole("button", { name: t("en", "areaClearRating") }),
+    );
+    expect(
+      within(roomRow())
+        .getByRole("radio", { name: t("en", "starAria4") })
+        .getAttribute("aria-checked"),
+    ).toBe("false");
+  });
+
+  it("shows private thanks when overall 4 has a low area", async () => {
+    const { getByRole, getByText, queryByRole } = render(App);
+    await fireEvent.click(getByRole("radio", { name: t("en", "starAria4") }));
+    const noiseRow = getByText(t("en", "categoryNoise")).closest(".area-row") as HTMLElement;
+    await fireEvent.click(within(noiseRow).getByRole("radio", { name: t("en", "starAria2") }));
+    await fireEvent.click(getByRole("button", { name: t("en", "continueButton") }));
+    await fireEvent.click(getByRole("button", { name: t("en", "contactDecline") }));
+    expect(getByRole("heading", { level: 1, name: t("en", "thanksNoInvite") })).toBeTruthy();
+    expect(queryByRole("link", { name: t("en", "reviewGoogle") })).toBeNull();
+    expect(queryByRole("link", { name: t("en", "reviewFacebook") })).toBeNull();
   });
 });

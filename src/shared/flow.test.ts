@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateAnswer } from "./answer";
+import { validateAnswer, type CategoryScores } from "./answer";
 import {
   backFromAreas,
   backFromContact,
@@ -8,14 +8,13 @@ import {
   declineContact,
   initialFlowState,
   selectStars,
+  setAreaFields,
   setRoomOnStars,
   shouldDispatchOnContactComplete,
   shouldDispatchOnEnterInvite,
-  showSmallPublicLinks,
   submitAreas,
   submitContact,
   toAnswer,
-  type FlowConfig,
   type FlowContext,
 } from "./flow";
 
@@ -28,8 +27,6 @@ const deps = {
   id: () => VALID_ID,
   now: () => new Date(VALID_ISO),
 };
-
-const on: FlowConfig = { showPublicLinksAfterLowScore: true };
 
 describe("selectStars", () => {
   it("routes 5 stars to invite and 1-4 to areas", () => {
@@ -45,6 +42,16 @@ describe("selectStars", () => {
     const withRoom = setRoomOnStars(initialFlowState(), "12A");
     expect(selectStars(withRoom, 3)).toMatchObject({ step: "areas", room: "12A" });
     expect(selectStars(withRoom, 5)).toMatchObject({ step: "invite", room: "12A" });
+  });
+
+  it("keeps a space inside the room and limits the length", () => {
+    expect(setRoomOnStars(initialFlowState(), "12 A").room).toBe("12 A");
+    expect(setRoomOnStars(initialFlowState(), "12345678901").room).toBe("1234567890");
+  });
+
+  it("does not change the room after the guest leaves screen 1", () => {
+    const areas = selectStars(initialFlowState(), 3);
+    expect(setRoomOnStars(areas, "999")).toBe(areas);
   });
 
   it("does not change state when the step is not stars", () => {
@@ -67,36 +74,40 @@ describe("selectStars", () => {
   });
 });
 
+const AREA_DECISIONS: ReadonlyArray<{
+  stars: 1 | 2 | 3 | 4;
+  scores: CategoryScores;
+  step: "invite" | "contact";
+}> = [
+  { stars: 4, scores: {}, step: "invite" },
+  { stars: 3, scores: {}, step: "contact" },
+  { stars: 2, scores: {}, step: "contact" },
+  { stars: 1, scores: {}, step: "contact" },
+  { stars: 4, scores: { room: 5, spa: 4 }, step: "invite" },
+  { stars: 3, scores: { room: 4, staff: 5 }, step: "invite" },
+  { stars: 2, scores: { cleanliness: 4 }, step: "invite" },
+  { stars: 1, scores: { room: 5, staff: 4 }, step: "invite" },
+  { stars: 4, scores: { noise: 3 }, step: "contact" },
+  { stars: 4, scores: { spa: 1 }, step: "contact" },
+  { stars: 3, scores: { room: 4, noise: 2 }, step: "contact" },
+  { stars: 2, scores: { staff: 3 }, step: "contact" },
+  { stars: 1, scores: { noise: 1 }, step: "contact" },
+  { stars: 4, scores: { room: undefined }, step: "invite" },
+  { stars: 2, scores: { room: undefined }, step: "contact" },
+];
+
 describe("submitAreas decision table", () => {
   it("overall 5 is not handled on the area step", () => {
     const state = { ...initialFlowState(), step: "areas" as const, stars: 5 as const };
     expect(submitAreas(state, { categoryScores: {} })).toBe(state);
   });
 
-  it("routes to invite when overall is 4 and no area is rated", () => {
-    const areas = selectStars(initialFlowState(), 4);
-    expect(submitAreas(areas, { categoryScores: {} })).toMatchObject({ step: "invite" });
-  });
-
-  it("routes to contact when overall is 3 and no area is rated", () => {
-    const areas = selectStars(initialFlowState(), 3);
-    expect(submitAreas(areas, { categoryScores: {} })).toMatchObject({ step: "contact" });
-  });
-
-  it("routes to invite when every rated area is 4 or 5", () => {
-    const areas = selectStars(initialFlowState(), 3);
-    const scores = { room: 4 as const, staff: 5 as const };
-    expect(submitAreas(areas, { categoryScores: scores })).toMatchObject({
-      step: "invite",
-      categoryScores: scores,
-    });
-  });
-
-  it("routes to contact when one rated area is 1-3", () => {
-    const areas = selectStars(initialFlowState(), 3);
-    expect(submitAreas(areas, { categoryScores: { room: 4, noise: 2 } })).toMatchObject({
-      step: "contact",
-    });
+  it("follows the full invite decision table", () => {
+    for (const row of AREA_DECISIONS) {
+      const areas = selectStars(initialFlowState(), row.stars);
+      const next = submitAreas(areas, { categoryScores: row.scores });
+      expect(next.step, JSON.stringify(row)).toBe(row.step);
+    }
   });
 
   it("omits skipped areas from categoryScores", () => {
@@ -177,12 +188,19 @@ describe("dispatch helpers", () => {
   });
 });
 
-describe("showSmallPublicLinks", () => {
-  it("is always false on flow v2", () => {
-    const thanks = declineContact(
-      submitAreas(selectStars(initialFlowState(), 1), { categoryScores: { staff: 2 } }),
-    );
-    expect(showSmallPublicLinks(thanks, on)).toBe(false);
+describe("setAreaFields", () => {
+  it("stores area scores and details on the area step", () => {
+    const areas = selectStars(initialFlowState(), 3);
+    expect(setAreaFields(areas, { room: 4 }, "Quiet")).toMatchObject({
+      step: "areas",
+      categoryScores: { room: 4 },
+      details: "Quiet",
+    });
+  });
+
+  it("does not change state on another step", () => {
+    const start = initialFlowState();
+    expect(setAreaFields(start, { room: 4 }, "Quiet")).toBe(start);
   });
 });
 
@@ -203,6 +221,12 @@ describe("toAnswer", () => {
       publicChoice: "facebook",
     });
     expect(validateAnswer(answer).ok).toBe(true);
+  });
+
+  it("trims the room only when it builds the answer", () => {
+    const state = selectStars(setRoomOnStars(initialFlowState(), " 12 A "), 5);
+    expect(state.room).toBe(" 12 A ");
+    expect(toAnswer(state, ctx, deps).room).toBe("12 A");
   });
 
   it("builds a 5-star answer without category scores", () => {

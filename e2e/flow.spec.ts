@@ -45,8 +45,10 @@ for (const { playwrightLocale, lang } of FLOW_LOCALES) {
       ).toBeVisible();
       await page.getByRole("radio", { name: t(lang, "starAria5") }).click();
       await expect(
-        page.getByRole("heading", { level: 2, name: t(lang, "thanksFive") }),
+        page.getByRole("heading", { level: 1, name: t(lang, "thanksFive") }),
       ).toBeVisible();
+      await expect(page.getByRole("heading", { name: t(lang, "questionStay") })).toHaveCount(0);
+      await expect(page.getByText(t(lang, "firstLead"))).toHaveCount(0);
       const google = page.getByRole("link", { name: t(lang, "reviewGoogle") });
       const facebook = page.getByRole("link", { name: t(lang, "reviewFacebook") });
       await expect(google).toBeVisible();
@@ -61,7 +63,10 @@ for (const { playwrightLocale, lang } of FLOW_LOCALES) {
     test("4-star path with no area ratings still invites", async ({ page }) => {
       await openFresh(page);
       await page.getByRole("radio", { name: t(lang, "starAria4") }).click();
-      await expect(page.getByRole("heading", { name: t(lang, "areasTitle") })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: t(lang, "areasTitle") }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: t(lang, "questionStay") })).toHaveCount(0);
       await expectNoAxe(page);
       await page.getByRole("button", { name: t(lang, "continueButton") }).click();
       await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toBeVisible();
@@ -77,6 +82,7 @@ for (const { playwrightLocale, lang } of FLOW_LOCALES) {
       await page.getByRole("button", { name: t(lang, "contactDecline") }).click();
       await expect(page.getByRole("heading", { name: t(lang, "thanksNoInvite") })).toBeVisible();
       await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: t(lang, "reviewFacebook") })).toHaveCount(0);
       await expectNoAxe(page);
       const raw = await page.evaluate((key) => localStorage.getItem(key), TEST_ANSWERS_KEY);
       const answers = readStoredAnswers(raw);
@@ -106,7 +112,7 @@ for (const { playwrightLocale, lang } of FLOW_LOCALES) {
       await expect(page.getByText(t(lang, "testModeBadge"))).toHaveCount(0);
       await page.getByRole("radio", { name: t(lang, "starAria5") }).click();
       await expect(
-        page.getByRole("heading", { level: 2, name: t(lang, "thanksFive") }),
+        page.getByRole("heading", { level: 1, name: t(lang, "thanksFive") }),
       ).toBeVisible();
       await expectNoAxe(page);
       expect(posted).toMatchObject({

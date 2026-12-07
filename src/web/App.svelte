@@ -1,5 +1,6 @@
 <script lang="ts">
   import { HOTEL_NAME, places } from "../shared/config";
+  import type { CategoryScores, PublicChoice } from "../shared/answer";
   import { endpoint } from "./feedbackEndpoint";
   import {
     backFromAreas,
@@ -7,7 +8,10 @@
     backFromInvite,
     initialFlowState,
     selectStars,
+    setAreaFields,
     setRoomOnStars,
+    type AreasSubmit,
+    type ContactSubmit,
     type FlowState,
     type StarRating,
   } from "../shared/flow";
@@ -23,7 +27,6 @@
   import AreaRatings from "./AreaRatings.svelte";
   import ContactStep from "./ContactStep.svelte";
   import PublicReviewChoice from "./PublicReviewChoice.svelte";
-  import ThanksDone from "./ThanksDone.svelte";
   import {
     completeContactStep,
     continueFromAreas,
@@ -31,9 +34,7 @@
     skipContactStep,
   } from "./flowActions";
   import { completePublicChoice } from "./publicReviewHandler";
-  import { inviteHeadingKey, inviteShowsLead, thanksMessageKey } from "./thanksMessage";
-  import type { PublicChoice } from "../shared/answer";
-  import type { AreasSubmit, ContactSubmit } from "../shared/flow";
+  import { screenLead, screenTitleKey } from "./thanksMessage";
 
   const logoSrc = publicUrl(import.meta.env.BASE_URL, "brand/logo.svg");
   let lang = $state<Lang>(resolveInitialLang(navigator.languages));
@@ -44,9 +45,8 @@
   const showStars = $derived(flow.step === "stars");
   const inTestMode = endpoint.length === 0;
   const flowCtx = $derived({ place: placeId, lang });
-  const thanksKey = $derived(thanksMessageKey(flow));
-  const inviteHeading = $derived(inviteHeadingKey(flow));
-  const inviteLead = $derived(inviteShowsLead(flow));
+  const titleKey = $derived(screenTitleKey(flow));
+  const lead = $derived(screenLead(flow, lang));
 
   $effect(() => {
     applyHtmlLang(lang);
@@ -78,6 +78,10 @@
 
   function onBackFromContact(): void {
     flow = backFromContact(flow);
+  }
+
+  function onAreaEdit(categoryScores: CategoryScores, details: string): void {
+    flow = setAreaFields(flow, categoryScores, details);
   }
 
   async function onAreasContinue(fields: AreasSubmit): Promise<void> {
@@ -116,8 +120,10 @@
     {#if placeLabel}
       <p class="place-chip">{placeLabel}</p>
     {/if}
-    <h1 class="page-title">{t(lang, "questionStay")}</h1>
-    <p class="first-lead">{t(lang, "firstLead")}</p>
+    <h1 class="page-title">{t(lang, titleKey)}</h1>
+    {#if lead}
+      <p class="first-lead">{lead}</p>
+    {/if}
   </header>
 
   <main class="page-main">
@@ -130,18 +136,14 @@
       <AreaRatings
         {lang}
         place={placeId}
-        stars={flow.stars}
+        categoryScores={flow.categoryScores}
+        details={flow.details}
+        onEdit={onAreaEdit}
         onContinue={onAreasContinue}
         onBack={onBackFromAreas}
       />
     {:else if flow.step === "invite"}
-      <PublicReviewChoice
-        {lang}
-        headingKey={inviteHeading}
-        showLead={inviteLead}
-        onChoose={onPublicChoose}
-        onBack={onBackToStars}
-      />
+      <PublicReviewChoice {lang} onChoose={onPublicChoose} onBack={onBackToStars} />
     {:else if flow.step === "contact"}
       <ContactStep
         {lang}
@@ -149,8 +151,6 @@
         onDecline={onContactDecline}
         onBack={onBackFromContact}
       />
-    {:else if flow.step === "thanks"}
-      <ThanksDone {lang} messageKey={thanksKey} />
     {/if}
   </main>
 

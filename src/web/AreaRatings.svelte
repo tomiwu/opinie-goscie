@@ -1,33 +1,37 @@
 <script lang="ts">
-  import { MAX_DETAILS } from "../shared/answer";
+  import { MAX_DETAILS, type CategoryScores } from "../shared/answer";
   import { areasForPlace, type Area } from "../shared/config";
   import type { AreasSubmit, StarRating } from "../shared/flow";
   import type { Lang } from "../shared/lang";
   import { t } from "../shared/i18n";
-  import { areaLabelKey, areaScoreValue, areasLeadText, setAreaScore } from "./areaRatings";
+  import { areaLabelKey, setAreaScore } from "./areaRatings";
+  import BackToStarsButton from "./BackToStarsButton.svelte";
   import StarPicker from "./StarPicker.svelte";
 
   type Props = {
     lang: Lang;
     place: string;
-    stars: StarRating;
+    categoryScores: CategoryScores;
+    details: string;
+    onEdit: (categoryScores: CategoryScores, details: string) => void;
     onContinue: (fields: AreasSubmit) => void;
     onBack: () => void;
   };
 
-  let { lang, place, stars, onContinue, onBack }: Props = $props();
-
-  let categoryScores = $state<AreasSubmit["categoryScores"]>({});
-  let details = $state("");
+  let { lang, place, categoryScores, details, onEdit, onContinue, onBack }: Props = $props();
 
   const areas = $derived(areasForPlace(place));
 
   function onAreaSelect(area: Area, rating: StarRating): void {
-    categoryScores = setAreaScore(categoryScores, area, rating);
+    onEdit(setAreaScore(categoryScores, area, rating), details);
   }
 
   function clearArea(area: Area): void {
-    categoryScores = setAreaScore(categoryScores, area, null);
+    onEdit(setAreaScore(categoryScores, area, null), details);
+  }
+
+  function onDetails(event: Event): void {
+    onEdit(categoryScores, (event.currentTarget as HTMLTextAreaElement).value);
   }
 
   function submit(event: Event): void {
@@ -36,17 +40,12 @@
   }
 </script>
 
-<button type="button" class="back-link" onclick={onBack}>{t(lang, "backToOverallScore")}</button>
-
-<h2 class="areas-title">{t(lang, "areasTitle")}</h2>
-<p class="areas-lead">{areasLeadText(lang, stars)}</p>
-
 <form class="areas-form" onsubmit={submit}>
   {#each areas as area (area)}
     {@const label = t(lang, areaLabelKey(area, place))}
-    {@const score = areaScoreValue(categoryScores, area)}
+    {@const score = categoryScores[area] ?? null}
     <div class="area-row">
-      <p class="area-label" id="area-label-{area}">{label}</p>
+      <p class="area-label">{label}</p>
       <p class="area-hint">{t(lang, "areaSkipHint")}</p>
       <StarPicker
         {lang}
@@ -63,43 +62,19 @@
   {/each}
 
   <label class="field-label" for="area-details">{t(lang, "detailsLabel")}</label>
-  <textarea id="area-details" class="field-text" maxlength={MAX_DETAILS} bind:value={details}
-  ></textarea>
+  <textarea
+    id="area-details"
+    class="field-text"
+    maxlength={MAX_DETAILS}
+    value={details}
+    oninput={onDetails}></textarea>
 
   <button type="submit" class="primary-btn">{t(lang, "continueButton")}</button>
 </form>
 
+<BackToStarsButton {lang} labelKey="backToOverallScore" {onBack} />
+
 <style>
-  .back-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target-min);
-    margin-bottom: 1rem;
-    padding: 0.25rem 0;
-    border: none;
-    background: none;
-    color: var(--link);
-    font: inherit;
-    font-size: 0.9375rem;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  .areas-title {
-    margin: 0 0 0.5rem;
-    font-family: var(--serif);
-    font-weight: 500;
-    font-size: 1.25rem;
-    line-height: 1.35;
-  }
-
-  .areas-lead {
-    margin: 0 0 1.25rem;
-    color: var(--muted);
-    font-size: 0.9375rem;
-    line-height: 1.45;
-  }
-
   .areas-form {
     display: flex;
     flex-direction: column;

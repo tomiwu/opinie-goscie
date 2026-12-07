@@ -15,6 +15,7 @@ const FLOW_V2_EN: Partial<Record<MessageKey, string>> = {
   areaSkipHint: "Leave empty if not used",
   continueButton: "Continue",
   backToOverallScore: "Back to overall score",
+  backToAreas: "Back to area ratings",
   categorySpa: "Spa",
   categoryFoodDrink: "Food and drink",
   categoryService: "Service",

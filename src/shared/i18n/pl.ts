@@ -37,6 +37,7 @@ export const pl = {
   areaClearRating: "Wyczyść ocenę",
   continueButton: "Dalej",
   backToOverallScore: "Wróć do ogólnej oceny",
+  backToAreas: "Wróć do ocen obszarów",
   detailsLabel: "Szczegóły (opcjonalnie)",
   contactLabel: "Telefon lub e-mail (opcjonalnie)",
   consentText:
