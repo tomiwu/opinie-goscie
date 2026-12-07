@@ -47,8 +47,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
-    justify-content: center;
-    margin-top: 1.5rem;
+    justify-content: flex-start;
+    margin-top: 1.25rem;
   }
 
   .star-btn {

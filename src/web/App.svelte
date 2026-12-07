@@ -83,14 +83,15 @@
   <header class="page-header">
     <div class="page-header-top">
       <a class="logo-link" href="https://www.gosciniecuniejow.pl/" rel="noopener noreferrer">
-        <img src={logoSrc} alt={HOTEL_NAME} width="160" height="80" />
+        <img src={logoSrc} alt={HOTEL_NAME} width="132" height="66" />
       </a>
       <LangSwitch value={lang} onChange={setLang} />
     </div>
-    <h1 class="page-title">{t(lang, "questionStay")}</h1>
     {#if placeLabel}
-      <p class="place-label">{placeLabel}</p>
+      <p class="place-chip">{placeLabel}</p>
     {/if}
+    <h1 class="page-title">{t(lang, "questionStay")}</h1>
+    <p class="first-lead">{t(lang, "firstLead")}</p>
   </header>
 
   <main class="page-main">
