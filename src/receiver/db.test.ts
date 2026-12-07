@@ -123,8 +123,9 @@ describe("categoryScores storage", () => {
   it("migrates an old database without category_scores", () => {
     const dir = mkdtempSync(join(tmpdir(), "opinie-db-"));
     const path = join(dir, "answers.sqlite");
-    const legacy = new DatabaseSync(path);
-    legacy.exec(`
+    try {
+      const legacy = new DatabaseSync(path);
+      legacy.exec(`
 CREATE TABLE answers (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL,
@@ -139,31 +140,44 @@ CREATE TABLE answers (
   public_choice TEXT,
   received_at TEXT NOT NULL
 );`);
-    legacy
-      .prepare(
-        `INSERT INTO answers (
+      legacy
+        .prepare(
+          `INSERT INTO answers (
           id, created_at, place, lang, stars, categories, details, room, contact,
           contact_consent, public_choice, received_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        BASE.id,
-        BASE.createdAt,
-        BASE.place,
-        BASE.lang,
-        BASE.stars,
-        JSON.stringify(BASE.categories),
-        "legacy-row",
-        BASE.room,
-        BASE.contact,
-        0,
-        null,
-        "2026-01-15T10:00:00.000Z",
+        )
+        .run(
+          BASE.id,
+          BASE.createdAt,
+          BASE.place,
+          BASE.lang,
+          BASE.stars,
+          JSON.stringify(BASE.categories),
+          "legacy-row",
+          BASE.room,
+          BASE.contact,
+          0,
+          null,
+          "2026-01-15T10:00:00.000Z",
+        );
+      legacy.close();
+      const db = openDb(path);
+      expect(findAnswer(db, BASE.id)?.categoryScores).toEqual({});
+      expect(findAnswer(db, BASE.id)?.details).toBe("legacy-row");
+      db.close();
+      const again = openDb(path);
+      expect(findAnswer(again, BASE.id)?.categoryScores).toEqual({});
+      const scoredId = "00000000-0000-4000-8000-000000000099";
+      insertAnswer(
+        again,
+        { ...BASE, id: scoredId, categoryScores: { spa: 1 } },
+        "2026-01-15T11:00:00.000Z",
       );
-    legacy.close();
-    const db = openDb(path);
-    expect(findAnswer(db, BASE.id)?.categoryScores).toEqual({});
-    expect(findAnswer(db, BASE.id)?.details).toBe("legacy-row");
-    rmSync(dir, { recursive: true, force: true });
+      expect(findAnswer(again, scoredId)?.categoryScores).toEqual({ spa: 1 });
+      again.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

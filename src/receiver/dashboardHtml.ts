@@ -133,8 +133,8 @@ ${areaCells}
 }
 
 function areaCell(score: number | undefined): string {
-  if (score === undefined) return `<td class="area"></td>`;
-  return `<td class="area">${score}</td>`;
+  const text = score === undefined ? "" : String(score);
+  return `<td class="area">${escapeHtml(text)}</td>`;
 }
 
 function deleteFormHtml(answerId: string, queryString: string): string {

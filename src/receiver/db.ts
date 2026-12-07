@@ -194,20 +194,16 @@ function rowToAnswer(row: Record<string, unknown>): Answer {
 }
 
 function readCategoryScores(raw: unknown): Answer["categoryScores"] {
-  if (raw === undefined || raw === null) return {};
-  const parsed = parseCategoryScoresJson(String(raw));
-  return parsed ?? {};
+  if (typeof raw !== "string") return {};
+  return parseCategoryScores(raw);
 }
 
-function parseCategoryScoresJson(text: string): Answer["categoryScores"] | null {
+function parseCategoryScores(text: string): Answer["categoryScores"] {
   try {
-    return categoryScoresObject(JSON.parse(text));
+    const value: unknown = JSON.parse(text);
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
+    return value as Answer["categoryScores"];
   } catch {
-    return null;
+    return {};
   }
-}
-
-function categoryScoresObject(value: unknown): Answer["categoryScores"] | null {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
-  return value as Answer["categoryScores"];
 }
