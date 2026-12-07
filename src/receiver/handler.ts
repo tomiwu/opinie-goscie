@@ -5,7 +5,7 @@ import {
   handleAnswersCsvGet,
   handleDashboardGet,
 } from "./dashboardRoutes.js";
-import { insertAnswer } from "./db.js";
+import { findAnswer, storeAnswer } from "./db.js";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.js";
 
 export const BODY_LIMIT_BYTES = 8 * 1024;
@@ -142,12 +142,18 @@ function preparePost(req: HandlerRequest, deps: HandlerDeps, rawBody: string): P
 
 function persistPost(req: HandlerRequest, deps: HandlerDeps, answer: Answer): HandlerResponse {
   const now = deps.clock();
-  if (!deps.rateLimiter.allow(req.clientIp, now, deps.config.rateLimitPerHour)) {
+  const existing = findAnswer(deps.db, answer.id);
+  if (
+    existing === null &&
+    !deps.rateLimiter.allow(req.clientIp, now, deps.config.rateLimitPerHour)
+  ) {
     return jsonCors(req, deps, 429, { error: "rate_limited" });
   }
-  const store = insertAnswer(deps.db, answer, now.toISOString());
-  const status = store === "inserted" ? 201 : 200;
-  return withCors(req, deps, { status, headers: {} });
+  const store = storeAnswer(deps.db, answer, now.toISOString());
+  if (store === "inserted") {
+    return withCors(req, deps, { status: 201, headers: {} });
+  }
+  return jsonCors(req, deps, 200, { status: store });
 }
 
 function isBodyTooLarge(rawBody: string, limitBytes: number): boolean {

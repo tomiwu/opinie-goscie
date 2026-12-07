@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { Answer } from "../shared/answer.js";
-import { findAnswer, insertAnswer, listAnswers, openDb } from "./db.js";
+import { findAnswer, insertAnswer, listAnswers, openDb, storeAnswer } from "./db.js";
 
 const BASE: Answer = {
   id: "550e8400-e29b-41d4-a716-446655440000",
@@ -92,6 +92,56 @@ describe("listAnswers date filters", () => {
 function row(id: string, details: string): Answer {
   return { ...BASE, id, details };
 }
+
+describe("storeAnswer updates", () => {
+  const AT = "2026-01-15T10:00:00.000Z";
+
+  it("updates only public choice, contact and consent", () => {
+    const db = openDb(":memory:");
+    const early = { ...BASE, details: "first", categoryScores: { noise: 1 as const } };
+    expect(storeAnswer(db, early, AT)).toBe("inserted");
+    expect(
+      storeAnswer(
+        db,
+        {
+          ...early,
+          stars: 1,
+          details: "overwrite",
+          categoryScores: {},
+          publicChoice: "google",
+        },
+        AT,
+      ),
+    ).toBe("updated");
+    expect(findAnswer(db, BASE.id)).toEqual({ ...early, publicChoice: "google" });
+  });
+
+  it("never clears contact or public choice", () => {
+    const db = openDb(":memory:");
+    const withData = {
+      ...BASE,
+      contact: "test@example.com",
+      contactConsent: true,
+      publicChoice: "facebook" as const,
+    };
+    storeAnswer(db, withData, AT);
+    expect(
+      storeAnswer(db, { ...withData, contact: "", contactConsent: false, publicChoice: null }, AT),
+    ).toBe("duplicate");
+    expect(findAnswer(db, BASE.id)?.contact).toBe("test@example.com");
+    expect(findAnswer(db, BASE.id)?.publicChoice).toBe("facebook");
+  });
+
+  it("returns duplicate when a late early copy arrives after contact was stored", () => {
+    const db = openDb(":memory:");
+    const early = { ...BASE, categoryScores: { room: 2 as const } };
+    storeAnswer(db, early, AT);
+    storeAnswer(db, { ...early, contact: "test@example.com", contactConsent: true }, AT);
+    expect(storeAnswer(db, early, AT)).toBe("duplicate");
+    expect(findAnswer(db, BASE.id)?.contact).toBe("test@example.com");
+    expect(findAnswer(db, BASE.id)?.categoryScores).toEqual({ room: 2 });
+  });
+});
 
 describe("categoryScores storage", () => {
   it("writes and reads categoryScores", () => {

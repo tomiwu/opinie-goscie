@@ -40,14 +40,16 @@ describe("guest flow v2", () => {
     vi.spyOn(crypto, "randomUUID").mockReturnValue("550e8400-e29b-41d4-a716-446655440000");
   });
 
-  it("sends on invite entry for 5 stars and not again on Google click", async () => {
+  it("sends on invite entry for 5 stars and updates stored test answer on Google click", async () => {
     const { getByRole } = render(App);
     await fireEvent.click(getByRole("radio", { name: t("en", "starAria5") }));
     await waitFor(() => expect(readTestAnswers()).toHaveLength(1));
     expect(readTestAnswers()[0]).toMatchObject({ stars: 5, publicChoice: null });
     await fireEvent.click(getByRole("link", { name: t("en", "reviewGoogle") }));
+    await waitFor(() => {
+      expect(readTestAnswers()[0]).toMatchObject({ publicChoice: "google" });
+    });
     expect(readTestAnswers()).toHaveLength(1);
-    expect(readTestAnswers()[0]).toMatchObject({ publicChoice: null });
     expect(window.open).toHaveBeenCalledWith(googleReviewUrl, "_blank", "noopener");
   });
 

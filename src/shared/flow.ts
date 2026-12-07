@@ -21,6 +21,8 @@ export type FlowState = {
   contact: string;
   contactConsent: boolean;
   publicChoice: PublicChoice;
+  answerId: string | null;
+  answerCreatedAt: string | null;
 };
 
 export type FlowContext = {
@@ -51,7 +53,13 @@ function emptyFields(base: Pick<FlowState, "step" | "stars">): FlowState {
     contact: "",
     contactConsent: false,
     publicChoice: null,
+    answerId: null,
+    answerCreatedAt: null,
   };
+}
+
+function newAnswerSession(): Pick<FlowState, "answerId" | "answerCreatedAt"> {
+  return { answerId: crypto.randomUUID(), answerCreatedAt: new Date().toISOString() };
 }
 
 function trim(value: string | undefined): string {
@@ -70,7 +78,7 @@ export function setRoomOnStars(state: FlowState, room: string): FlowState {
 export function selectStars(state: FlowState, stars: StarRating): FlowState {
   if (state.step !== "stars") return state;
   const room = state.room;
-  return { ...emptyFields({ step: stepAfterStars(stars), stars }), room };
+  return { ...emptyFields({ step: stepAfterStars(stars), stars }), room, ...newAnswerSession() };
 }
 
 function inviteAfterAreas(stars: StarRating, categoryScores: CategoryScores): Step {
@@ -144,6 +152,17 @@ function requireStars(state: FlowState): StarRating {
   return state.stars;
 }
 
+function sessionDeps(state: FlowState, deps: NewAnswerDeps): NewAnswerDeps {
+  if (state.answerId === null || state.answerCreatedAt === null) return deps;
+  const answerId = state.answerId;
+  const answerCreatedAt = state.answerCreatedAt;
+  return {
+    ...deps,
+    id: deps.id ?? (() => answerId),
+    now: deps.now ?? (() => new Date(answerCreatedAt)),
+  };
+}
+
 export function toAnswer(state: FlowState, ctx: FlowContext, deps: NewAnswerDeps = {}): Answer {
   return newAnswer(
     {
@@ -157,12 +176,16 @@ export function toAnswer(state: FlowState, ctx: FlowContext, deps: NewAnswerDeps
       contactConsent: state.contactConsent,
       publicChoice: state.publicChoice,
     },
-    deps,
+    sessionDeps(state, deps),
   );
 }
 
 export function shouldDispatchOnEnterInvite(step: Step, prev: Step): boolean {
   return step === "invite" && prev !== "invite";
+}
+
+export function shouldDispatchOnEnterContact(step: Step, prev: Step): boolean {
+  return step === "contact" && prev === "areas";
 }
 
 export function shouldDispatchOnContactComplete(step: Step, prev: Step): boolean {

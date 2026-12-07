@@ -102,8 +102,8 @@
     });
   }
 
-  function onPublicChoose(choice: Exclude<PublicChoice, null>): void {
-    completePublicChoice(flow, choice, (next) => {
+  async function onPublicChoose(choice: Exclude<PublicChoice, null>): Promise<void> {
+    await completePublicChoice(flow, choice, flowCtx, localStorage, (next) => {
       flow = next;
     });
   }

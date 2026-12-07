@@ -238,11 +238,51 @@ describe("handleRequest POST /api/answers", () => {
     expect(post(JSON.stringify(validAnswer({ id: idFor(1) })), deps).status).toBe(201);
   });
 
-  it("replies 200 for a duplicate id and keeps the first row", () => {
+  it("replies 200 updated when public choice arrives later", () => {
     const deps = baseDeps(NOW);
     expect(post(JSON.stringify(validAnswer({ details: "first stay" })), deps).status).toBe(201);
-    expect(post(JSON.stringify(validAnswer({ details: "second stay" })), deps).status).toBe(200);
+    const res = post(
+      JSON.stringify(validAnswer({ details: "second stay", publicChoice: "google" })),
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body ?? "{}")).toEqual({ status: "updated" });
     expect(findAnswer(deps.db, VALID_ID)?.details).toBe("first stay");
+    expect(findAnswer(deps.db, VALID_ID)?.publicChoice).toBe("google");
+  });
+
+  it("replies 200 duplicate when updatable fields do not change", () => {
+    const deps = baseDeps(NOW);
+    const answer = validAnswer({ details: "first stay" });
+    expect(post(JSON.stringify(answer), deps).status).toBe(201);
+    const res = post(JSON.stringify({ ...answer, details: "ignored" }), deps);
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body ?? "{}")).toEqual({ status: "duplicate" });
+  });
+
+  it("rejects contact without consent on a second post and keeps the row", () => {
+    const deps = baseDeps(NOW);
+    expect(post(JSON.stringify(validAnswer({ details: "kept" })), deps).status).toBe(201);
+    const res = post(
+      JSON.stringify(validAnswer({ contact: "test@example.com", contactConsent: false })),
+      deps,
+    );
+    expect(res.status).toBe(400);
+    expect(findAnswer(deps.db, VALID_ID)?.contact).toBe("");
+    expect(findAnswer(deps.db, VALID_ID)?.contactConsent).toBe(false);
+    expect(findAnswer(deps.db, VALID_ID)?.details).toBe("kept");
+  });
+
+  it("does not count a resend of an existing id toward the rate limit", () => {
+    const deps = baseDeps(NOW, 1);
+    expect(post(JSON.stringify(validAnswer({ id: idFor(1) })), deps).status).toBe(201);
+    expect(
+      post(JSON.stringify(validAnswer({ id: idFor(1), publicChoice: "google" })), deps).status,
+    ).toBe(200);
+    expect(post(JSON.stringify(validAnswer({ id: idFor(2) })), deps).status).toBe(429);
+    expect(
+      post(JSON.stringify(validAnswer({ id: idFor(1), publicChoice: "facebook" })), deps).status,
+    ).toBe(200);
   });
 });
 
