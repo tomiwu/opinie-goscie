@@ -75,6 +75,37 @@ function storedRow(deps: HandlerDeps, id: string): Record<string, unknown> | und
 }
 
 describe("handleRequest POST /api/answers", () => {
+  it("stores categoryScores and exposes them on the dashboard and CSV", () => {
+    const deps = depsWithDashboard(NOW);
+    const answer = validAnswer({
+      categoryScores: { room: 4, restaurant: 2 },
+      categories: [],
+    });
+    expect(post(JSON.stringify(answer), deps).status).toBe(201);
+    expect(findAnswer(deps.db, VALID_ID)?.categoryScores).toEqual({
+      room: 4,
+      restaurant: 2,
+    });
+
+    const dash = handleRequest(
+      { method: "GET", path: "/dashboard", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    expect(dash.status).toBe(200);
+    const html = dash.body ?? "";
+    expect(html).toContain('<td class="area">4</td>');
+    expect(html).toContain('<td class="area">2</td>');
+
+    const csvRes = handleRequest(
+      { method: "GET", path: "/api/answers.csv", headers: {}, clientIp: "127.0.0.1" },
+      deps,
+    );
+    const csv = csvRes.body ?? "";
+    const dataLine = csv.slice(1).split("\n")[1] ?? "";
+    expect(dataLine).toContain(";4;");
+    expect(dataLine).toContain(";2;");
+  });
+
   it("stores a valid answer and replies 201", () => {
     const deps = baseDeps(NOW);
     const answer = validAnswer({

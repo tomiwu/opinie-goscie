@@ -1,3 +1,4 @@
+import { AREAS } from "../shared/config.js";
 import type { StoredAnswerRow } from "./db.js";
 
 const BOM = "\uFEFF";
@@ -7,12 +8,13 @@ const HEADERS = [
   "date",
   "place",
   "stars",
+  ...AREAS,
   "categories",
   "details",
   "room",
   "contact",
   "language",
-] as const;
+];
 
 export function renderAnswersCsv(
   rows: StoredAnswerRow[],
@@ -27,6 +29,7 @@ function rowLine(row: StoredAnswerRow, formatDate: (iso: string) => string): str
     formatDate(row.receivedAt),
     row.place,
     String(row.stars),
+    ...areaScoreCells(row),
     row.categories.join(", "),
     row.details,
     row.room,
@@ -35,6 +38,13 @@ function rowLine(row: StoredAnswerRow, formatDate: (iso: string) => string): str
   ]
     .map(csvField)
     .join(SEP);
+}
+
+function areaScoreCells(row: StoredAnswerRow): string[] {
+  return AREAS.map((area) => {
+    const score = row.categoryScores[area];
+    return score === undefined ? "" : String(score);
+  });
 }
 
 const EXCEL_FORMULA = /^[=+\-@\t\r]/;

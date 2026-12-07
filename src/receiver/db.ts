@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS answers (
   place TEXT NOT NULL,
   lang TEXT NOT NULL,
   stars INTEGER NOT NULL,
+  category_scores TEXT NOT NULL DEFAULT '{}',
   categories TEXT NOT NULL,
   details TEXT NOT NULL,
   room TEXT NOT NULL,
@@ -23,7 +24,18 @@ CREATE TABLE IF NOT EXISTS answers (
 export function openDb(path: string): DatabaseSync {
   const db = new DatabaseSync(path);
   db.exec(SCHEMA);
+  ensureCategoryScoresColumn(db);
   return db;
+}
+
+function ensureCategoryScoresColumn(db: DatabaseSync): void {
+  if (hasColumn(db, "category_scores")) return;
+  db.exec(`ALTER TABLE answers ADD COLUMN category_scores TEXT NOT NULL DEFAULT '{}'`);
+}
+
+function hasColumn(db: DatabaseSync, name: string): boolean {
+  const rows = db.prepare(`PRAGMA table_info(answers)`).all() as { name: string }[];
+  return rows.some((row) => row.name === name);
 }
 
 export type StoreResult = "inserted" | "duplicate";
@@ -31,9 +43,9 @@ export type StoreResult = "inserted" | "duplicate";
 export function insertAnswer(db: DatabaseSync, answer: Answer, receivedAt: string): StoreResult {
   const stmt = db.prepare(`
     INSERT OR IGNORE INTO answers (
-      id, created_at, place, lang, stars, categories, details, room, contact,
+      id, created_at, place, lang, stars, category_scores, categories, details, room, contact,
       contact_consent, public_choice, received_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const info = stmt.run(
     answer.id,
@@ -41,6 +53,7 @@ export function insertAnswer(db: DatabaseSync, answer: Answer, receivedAt: strin
     answer.place,
     answer.lang,
     answer.stars,
+    JSON.stringify(answer.categoryScores),
     JSON.stringify(answer.categories),
     answer.details,
     answer.room,
@@ -60,7 +73,7 @@ export function deleteAnswer(db: DatabaseSync, id: string): boolean {
 export function findAnswer(db: DatabaseSync, id: string): Answer | null {
   const row = db
     .prepare(
-      `SELECT id, created_at, place, lang, stars, categories, details, room, contact,
+      `SELECT id, created_at, place, lang, stars, category_scores, categories, details, room, contact,
               contact_consent, public_choice
        FROM answers WHERE id = ?`,
     )
@@ -74,7 +87,7 @@ export type StoredAnswerRow = Answer & { receivedAt: string };
 export type StarCounts = Record<1 | 2 | 3 | 4 | 5, number>;
 
 const LIST_SQL =
-  "SELECT id, created_at, place, lang, stars, categories, details, room, contact, contact_consent, public_choice, received_at FROM answers";
+  "SELECT id, created_at, place, lang, stars, category_scores, categories, details, room, contact, contact_consent, public_choice, received_at FROM answers";
 const COUNT_SQL = "SELECT stars, COUNT(*) AS c FROM answers";
 
 export function listAnswers(db: DatabaseSync, filters: DashboardFilters): StoredAnswerRow[] {
@@ -171,11 +184,30 @@ function rowToAnswer(row: Record<string, unknown>): Answer {
     lang: row["lang"] as Answer["lang"],
     stars: Number(row["stars"]) as Answer["stars"],
     categories: JSON.parse(String(row["categories"])) as Answer["categories"],
-    categoryScores: {},
+    categoryScores: readCategoryScores(row["category_scores"]),
     details: String(row["details"]),
     room: String(row["room"]),
     contact: String(row["contact"]),
     contactConsent: Number(row["contact_consent"]) === 1,
     publicChoice: (row["public_choice"] as Answer["publicChoice"]) ?? null,
   };
+}
+
+function readCategoryScores(raw: unknown): Answer["categoryScores"] {
+  if (raw === undefined || raw === null) return {};
+  const parsed = parseCategoryScoresJson(String(raw));
+  return parsed ?? {};
+}
+
+function parseCategoryScoresJson(text: string): Answer["categoryScores"] | null {
+  try {
+    return categoryScoresObject(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+function categoryScoresObject(value: unknown): Answer["categoryScores"] | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  return value as Answer["categoryScores"];
 }
