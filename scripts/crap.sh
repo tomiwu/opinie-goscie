@@ -7,7 +7,7 @@ export CRAP_LIMIT="${CRAP_LIMIT:-6}"
 # A pipe can drop the end of the JSON. Read the report from a file.
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
-npx crap4ts --fail-on-crap "$CRAP_LIMIT" --json \
+scripts/vitest-coverage-lock.sh npx crap4ts --fail-on-crap "$CRAP_LIMIT" --json \
   --exclude .test --exclude main.ts --exclude types.ts --exclude i18n >"$tmp" 2>&1
 tool_status=$?
 

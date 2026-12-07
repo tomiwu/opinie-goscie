@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build && tsc -p tsconfig.receiver.json",
     "typecheck": "svelte-check --fail-on-warnings && tsc --noEmit -p tsconfig.receiver.json",
-    "test": "vitest run --coverage",
+    "test": "scripts/vitest-coverage-lock.sh vitest run --coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
