@@ -17,26 +17,21 @@ function readBaseUrl(argv: string[]): string {
   return base;
 }
 
-async function writeQrAsset(dir: string, placeId: PlaceId, text: string): Promise<void> {
+async function writePlaceQr(dir: string, base: string, placeId: PlaceId): Promise<void> {
+  const text = qrUrl(base, placeId);
   const pngPath = join(dir, `${placeId}.png`);
   const svgPath = join(dir, `${placeId}.svg`);
   await QRCode.toFile(pngPath, text, { ...QR_OPTS, type: "png" });
   await QRCode.toFile(svgPath, text, { ...QR_OPTS, type: "svg" });
 }
 
-async function generateForPlace(dir: string, base: string, placeId: PlaceId): Promise<void> {
-  const text = qrUrl(base, placeId);
-  await writeQrAsset(dir, placeId, text);
-}
-
 export async function runQrGenerator(base: string, outDir = QR_DIR): Promise<void> {
   await mkdir(outDir, { recursive: true });
   const ids = Object.keys(places) as PlaceId[];
   for (const placeId of ids) {
-    await generateForPlace(outDir, base, placeId);
+    await writePlaceQr(outDir, base, placeId);
   }
-  const html = buildQrIndexHtml(ids);
-  await writeFile(join(outDir, "index.html"), html, "utf8");
+  await writeFile(join(outDir, "index.html"), buildQrIndexHtml(ids), "utf8");
 }
 
 async function main(): Promise<void> {

@@ -17,5 +17,7 @@ describe("qrUrl", () => {
   it("rejects an unknown place", () => {
     expect(() => qrUrl("https://example.com/", "ballroom")).toThrow("unknown_place");
     expect(() => qrUrl("https://example.com/", "")).toThrow("unknown_place");
+    expect(() => qrUrl("https://example.com/", "toString")).toThrow("unknown_place");
+    expect(() => qrUrl("https://example.com/", "constructor")).toThrow("unknown_place");
   });
 });

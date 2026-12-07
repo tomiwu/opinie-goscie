@@ -1,3 +1,18 @@
-import { register } from "node:module";
+import { existsSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { fileURLToPath } from "node:url";
 
-register("./resolve-js-to-ts.mjs", import.meta.url);
+// Node strip-types does not map a .js import to the .ts source file.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const parentURL = context.parentURL;
+    if (!parentURL || !specifier.endsWith(".js") || specifier.includes("node_modules")) {
+      return nextResolve(specifier, context);
+    }
+    const tsUrl = new URL(specifier.replace(/\.js$/, ".ts"), parentURL);
+    if (!existsSync(fileURLToPath(tsUrl))) {
+      return nextResolve(specifier, context);
+    }
+    return nextResolve(tsUrl.href, context);
+  },
+});
