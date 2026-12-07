@@ -3,6 +3,7 @@ import type { Messages } from "./en.js";
 export const uk = {
   pageTitle: "Ваша думка",
   questionStay: "Як вам перебування?",
+  firstLead: "Ваш відгук допомагає нам ставати кращими. Це займе менше хвилини.",
   starLabel1: "Дуже погано",
   starLabel2: "Погано",
   starLabel3: "Нормально",
@@ -24,7 +25,17 @@ export const uk = {
   categoryRestaurant: "Ресторан",
   categoryStaff: "Персонал",
   categoryNoise: "Шум",
+  categorySpa: "Спа",
+  categoryFoodDrink: "Їжа та напої",
+  categoryService: "Обслуговування",
+  categoryAtmosphere: "Атмосфера",
   categoryOther: "Інше",
+  areasTitle: "Оцініть окремі зони",
+  areasLead:
+    "Загальна оцінка — {n} зірок. Оцініть зони, якими ви користувалися. Можна пропустити зону, якою ви не користувалися.",
+  areaSkipHint: "Залиште порожнім, якщо не користувалися",
+  continueButton: "Далі",
+  backToOverallScore: "Назад до загальної оцінки",
   detailsLabel: "Деталі (необов’язково)",
   contactLabel: "Телефон або e-mail (необов’язково)",
   consentText:
@@ -33,6 +44,14 @@ export const uk = {
   backToStars: "Назад до зірок",
   reviewGoogle: "Залишити відгук у Google",
   reviewFacebook: "Залишити відгук у Facebook",
+  inviteThanksTitle: "Дякуємо",
+  inviteThanksLead:
+    "Раді, що ви розповіли про перебування. За бажанням можете також залишити публічний відгук.",
+  contactStepTitle: "Чи можемо зв’язатися з вами?",
+  contactStepLead:
+    "Залиште телефон або e-mail, якщо хочете, щоб ми відповіли. Можна продовжити без контактних даних.",
+  contactDecline: "Ні, дякую",
+  thanksNoInvite: "Дякуємо. Ми читаємо кожну відповідь і працюватимемо над цим.",
   publicLinkHint: "Ви також можете залишити публічний відгук:",
   gdprNote:
     "Контролер даних: Gościniec Uniejów, вул. Sienkiewicza 137, 99-210 Uniejów. " +

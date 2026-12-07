@@ -1,11 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { de } from "./de";
-import { en } from "./en";
+import { en, type MessageKey } from "./en";
 import { t } from "./index";
 import { pl } from "./pl";
 import { uk } from "./uk";
 
 const catalogs = { pl, en, de, uk } as const;
+
+const FLOW_V2_EN: Partial<Record<MessageKey, string>> = {
+  firstLead: "Your feedback helps us improve. This takes less than one minute.",
+  areasTitle: "Please rate these areas",
+  areasLead:
+    "You gave {n} stars overall. Rate the areas you used. You can skip an area that you did not use.",
+  areaSkipHint: "Leave empty if not used",
+  continueButton: "Continue",
+  backToOverallScore: "Back to overall score",
+  categorySpa: "Spa",
+  categoryFoodDrink: "Food and drink",
+  categoryService: "Service",
+  categoryAtmosphere: "Atmosphere",
+  inviteThanksTitle: "Thank you",
+  inviteThanksLead:
+    "We are glad you told us about your stay. If you want, you can also post a public review.",
+  contactStepTitle: "Can we contact you?",
+  contactStepLead:
+    "Leave your phone or email if you want us to follow up. You can also continue without contact details.",
+  contactDecline: "No, thanks",
+  thanksNoInvite: "Thank you. We read every answer and we will work on it.",
+};
 
 function catalogKeys(catalog: Record<string, string>): string[] {
   return Object.keys(catalog).sort();
@@ -32,5 +54,12 @@ describe("i18n catalogs", () => {
     expect(t("en", "questionStay")).toBe(en.questionStay);
     expect(t("de", "reviewGoogle")).toBe(de.reviewGoogle);
     expect(t("uk", "gdprNote")).toBe(uk.gdprNote);
+    expect(t("en", "firstLead")).toBe(en.firstLead);
+  });
+
+  it("has flow v2 copy in English", () => {
+    for (const [key, value] of Object.entries(FLOW_V2_EN)) {
+      expect(en[key as MessageKey], key).toBe(value);
+    }
   });
 });
