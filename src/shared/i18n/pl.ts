@@ -3,6 +3,7 @@ import type { Messages } from "./en.js";
 export const pl = {
   pageTitle: "Twoja opinia",
   questionStay: "Jak oceniasz pobyt?",
+  firstLead: "Twoja opinia pomaga nam się rozwijać. Zajmie to mniej niż minutę.",
   starLabel1: "Bardzo słabo",
   starLabel2: "Słabo",
   starLabel3: "Średnio",
@@ -24,7 +25,17 @@ export const pl = {
   categoryRestaurant: "Restauracja",
   categoryStaff: "Personel",
   categoryNoise: "Hałas",
+  categorySpa: "SPA",
+  categoryFoodDrink: "Jedzenie i napoje",
+  categoryService: "Obsługa",
+  categoryAtmosphere: "Atmosfera",
   categoryOther: "Inne",
+  areasTitle: "Oceń poszczególne obszary",
+  areasLead:
+    "Ogólna ocena to {n} na 5. Oceń obszary, z których korzystasz. Możesz pominąć obszar, z którego nie korzystasz.",
+  areaSkipHint: "Zostaw puste, jeśli nie korzystasz",
+  continueButton: "Dalej",
+  backToOverallScore: "Wróć do ogólnej oceny",
   detailsLabel: "Szczegóły (opcjonalnie)",
   contactLabel: "Telefon lub e-mail (opcjonalnie)",
   consentText:
@@ -33,6 +44,14 @@ export const pl = {
   backToStars: "Wróć do gwiazdek",
   reviewGoogle: "Wystaw opinię w Google",
   reviewFacebook: "Wystaw opinię na Facebooku",
+  inviteThanksTitle: "Dziękujemy",
+  inviteThanksLead:
+    "Cieszymy się z opinii o pobycie. Jeśli chcesz, możesz też wystawić opinię publiczną.",
+  contactStepTitle: "Czy możemy się skontaktować?",
+  contactStepLead:
+    "Podaj telefon lub e-mail, jeśli chcesz, abyśmy się odezwali. Możesz też przejść dalej bez danych kontaktowych.",
+  contactDecline: "Nie, dziękuję",
+  thanksNoInvite: "Dziękujemy. Czytamy każdą odpowiedź i będziemy nad tym pracować.",
   publicLinkHint: "Możesz też zostawić opinię publiczną:",
   gdprNote:
     "Administratorem danych jest Gościniec Uniejów, ul. Sienkiewicza 137, 99-210 Uniejów. " +

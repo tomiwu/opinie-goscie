@@ -3,6 +3,7 @@ import type { Messages } from "./en.js";
 export const de = {
   pageTitle: "Ihre Meinung",
   questionStay: "Wie war Ihr Aufenthalt?",
+  firstLead: "Ihr Feedback hilft uns, besser zu werden. Das dauert weniger als eine Minute.",
   starLabel1: "Sehr schlecht",
   starLabel2: "Schlecht",
   starLabel3: "Okay",
@@ -24,7 +25,17 @@ export const de = {
   categoryRestaurant: "Restaurant",
   categoryStaff: "Personal",
   categoryNoise: "Lärm",
+  categorySpa: "Spa",
+  categoryFoodDrink: "Essen und Getränke",
+  categoryService: "Service",
+  categoryAtmosphere: "Atmosphäre",
   categoryOther: "Sonstiges",
+  areasTitle: "Bitte bewerten Sie diese Bereiche",
+  areasLead:
+    "Sie haben insgesamt {n} von 5 Sternen gegeben. Bewerten Sie die Bereiche, die Sie genutzt haben. Sie können einen Bereich überspringen, den Sie nicht genutzt haben.",
+  areaSkipHint: "Leer lassen, wenn nicht genutzt",
+  continueButton: "Weiter",
+  backToOverallScore: "Zurück zur Gesamtbewertung",
   detailsLabel: "Details (optional)",
   contactLabel: "Telefon oder E-Mail (optional)",
   consentText:
@@ -33,6 +44,14 @@ export const de = {
   backToStars: "Zurück zu den Sternen",
   reviewGoogle: "Bewertung bei Google schreiben",
   reviewFacebook: "Bewertung auf Facebook schreiben",
+  inviteThanksTitle: "Danke",
+  inviteThanksLead:
+    "Schön, dass Sie uns von Ihrem Aufenthalt erzählt haben. Wenn Sie möchten, können Sie auch eine öffentliche Bewertung abgeben.",
+  contactStepTitle: "Dürfen wir Sie kontaktieren?",
+  contactStepLead:
+    "Hinterlassen Sie Telefon oder E-Mail, wenn wir uns melden sollen. Sie können auch ohne Kontaktdaten fortfahren.",
+  contactDecline: "Nein, danke",
+  thanksNoInvite: "Danke. Wir lesen jede Antwort und arbeiten daran.",
   publicLinkHint: "Sie können auch eine öffentliche Bewertung abgeben:",
   gdprNote:
     "Verantwortlich: Gościniec Uniejów, ul. Sienkiewicza 137, 99-210 Uniejów. " +
