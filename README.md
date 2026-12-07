@@ -9,7 +9,7 @@ wrong. Answers go to a small receiver on the hotel machine with a dashboard.
   SIL Open Font License (`static/fonts/LICENSE.txt`).
 - No guest data and no secrets in this repository.
 - Product requirements: [docs/PRD.md](docs/PRD.md). Terms: [GLOSSARY.md](GLOSSARY.md). Decisions: [docs/adr/](docs/adr/). Agent rules: [CLAUDE.md](CLAUDE.md).
-- Work flow: GitHub issues with the label `Sandcastle` -> Sandcastle loop on the box (local Cursor CLI in Podman: implementer `composer-2.5`, reviewer `grok-4.7-high`) -> pull request -> all 7 required CI checks green -> squash merge (standing permission from Tomasz, 6 December 2026). Do not deploy to GitHub Pages until Tomasz says to publish.
+- Work flow: GitHub issues with the label `Sandcastle` -> Sandcastle loop on the box (local Cursor CLI in Podman: implementer `composer-2.5`, reviewer `grok-4.7-high`) -> pull request -> all 7 required CI checks green -> squash merge (standing permission from Tomasz, 6 December 2026).
 - Local gate before each commit: `scripts/precommit.sh`.
 - Loop on the box: `scripts/start-loop.sh` (log `/tmp/opinie-goscie-loop.log`).
 
@@ -30,5 +30,13 @@ Node 26 is needed (`.nvmrc`). Use `npm ci` to install.
 | `npm run test:e2e`     | Playwright smoke test on the built page (mobile, axe).              |
 
 `BASE_PATH` sets the Vite `base` (default `/`). For GitHub Pages use `BASE_PATH=/opinie-goscie/`.
+
+## Live page (GitHub Pages)
+
+The guest page is at [https://tomiwu.github.io/opinie-goscie/?place=reception](https://tomiwu.github.io/opinie-goscie/?place=reception).
+
+The deploy workflow builds with `BASE_PATH=/opinie-goscie/`. It reads the repository variable `FEEDBACK_ENDPOINT` (`Settings` -> `Secrets and variables` -> `Actions` -> `Variables`). When that variable is empty, the page stays in test mode (answers stay in the browser only). To send answers to a receiver, set `FEEDBACK_ENDPOINT` to the HTTPS URL of the receiver and run the Pages workflow again.
+
+Printable QR codes: `npm run qr -- https://tomiwu.github.io/opinie-goscie/` (writes `qr/<place>.png`, `qr/<place>.svg` and `qr/index.html`; that folder is git-ignored except `.gitkeep`).
 
 Run all gates before a commit: `scripts/precommit.sh`.
