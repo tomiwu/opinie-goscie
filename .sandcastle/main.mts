@@ -142,7 +142,7 @@ let currentIssue: number | null = null;
 const PROJECT_NAME =
   process.env.PROJECT ?? process.cwd().split("/").pop() ?? "project";
 const STATUS_FILE =
-  process.env.STATUS_FILE ?? `/tmp/${PROJECT_NAME}-loop.status.json`;
+  process.env.STATUS_FILE ?? `/workspace/${PROJECT_NAME}-state/loop.status.json`;
 
 function newestLog(name?: string): string | undefined {
   try {
