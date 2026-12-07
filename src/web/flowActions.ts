@@ -23,11 +23,9 @@ export async function continueFromAreas(
   const next = submitAreas(state, fields);
   commit(next);
   if (next === state) return;
-  if (shouldDispatchOnEnterInvite(next.step, state.step)) {
-    await dispatchFlowAnswer(next, ctx, storage);
-    return;
-  }
-  if (shouldDispatchOnEnterContact(next.step, state.step)) {
+  const step = next.step;
+  const prev = state.step;
+  if (shouldDispatchOnEnterInvite(step, prev) || shouldDispatchOnEnterContact(step, prev)) {
     await dispatchFlowAnswer(next, ctx, storage);
   }
 }

@@ -269,6 +269,44 @@ describe("sendAnswer", () => {
     expect(queue[0]?.id).toBe(existing[0]?.id);
     expect(queue[19]).toEqual(updated);
   });
+
+  it("keeps the newer queued answer when an older send fails later", async () => {
+    const storage = fakeStorage();
+    let releaseEarly: (response: Response) => void = () => {};
+    const earlyGate = new Promise<Response>((resolve) => {
+      releaseEarly = resolve;
+    });
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => earlyGate)
+      .mockResolvedValueOnce(new Response("", { status: 500 }));
+    const newer = sampleAnswer({ contact: "test@example.com", contactConsent: true });
+    const earlySend = sendAnswer(sampleAnswer({ contact: "" }), deps(storage, fetchMock));
+    await sendAnswer(newer, deps(storage, fetchMock));
+    releaseEarly(new Response("", { status: 500 }));
+    await earlySend;
+    expect(readJson(storage, "og-queue")).toEqual([newer]);
+  });
+
+  it("does not queue an older copy after a newer send succeeds", async () => {
+    const storage = fakeStorage();
+    let releaseEarly: (response: Response) => void = () => {};
+    const earlyGate = new Promise<Response>((resolve) => {
+      releaseEarly = resolve;
+    });
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => earlyGate)
+      .mockResolvedValueOnce(new Response("", { status: 201 }));
+    const earlySend = sendAnswer(sampleAnswer({ contact: "" }), deps(storage, fetchMock));
+    await sendAnswer(
+      sampleAnswer({ contact: "test@example.com", contactConsent: true }),
+      deps(storage, fetchMock),
+    );
+    releaseEarly(new Response("", { status: 500 }));
+    await earlySend;
+    expect(storage.getItem("og-queue")).toBeNull();
+  });
 });
 
 describe("flushQueue", () => {
@@ -303,6 +341,20 @@ describe("flushQueue", () => {
 
     await flushQueue(deps(storage, fetchMock));
 
+    expect(readJson(storage, "og-queue")).toEqual([newer]);
+  });
+
+  it("keeps a newer copy queued while an older flush send succeeds", async () => {
+    const storage = fakeStorage();
+    const older = sampleAnswer({ contact: "" });
+    const newer = sampleAnswer({ contact: "test@example.com", contactConsent: true });
+    const fail = vi.fn().mockResolvedValue(new Response("", { status: 500 }));
+    await sendAnswer(older, deps(storage, fail));
+    const fetchMock = vi.fn(async () => {
+      await sendAnswer(newer, deps(storage, fail));
+      return new Response("", { status: 200 });
+    });
+    await flushQueue(deps(storage, fetchMock));
     expect(readJson(storage, "og-queue")).toEqual([newer]);
   });
 

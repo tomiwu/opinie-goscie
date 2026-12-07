@@ -14,8 +14,8 @@ export async function completePublicChoice(
   const next = choosePublic(state, choice);
   if (next === state) return;
   commit(next);
-  await dispatchFlowAnswer(next, ctx, storage);
   openReviewUrl(reviewUrl(choice));
+  await dispatchFlowAnswer(next, ctx, storage);
 }
 
 function openReviewUrl(url: string): void {

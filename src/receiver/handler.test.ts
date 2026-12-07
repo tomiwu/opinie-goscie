@@ -260,6 +260,19 @@ describe("handleRequest POST /api/answers", () => {
     expect(JSON.parse(res.body ?? "{}")).toEqual({ status: "duplicate" });
   });
 
+  it("rejects contact without consent on a second post and keeps the row", () => {
+    const deps = baseDeps(NOW);
+    expect(post(JSON.stringify(validAnswer({ details: "kept" })), deps).status).toBe(201);
+    const res = post(
+      JSON.stringify(validAnswer({ contact: "test@example.com", contactConsent: false })),
+      deps,
+    );
+    expect(res.status).toBe(400);
+    expect(findAnswer(deps.db, VALID_ID)?.contact).toBe("");
+    expect(findAnswer(deps.db, VALID_ID)?.contactConsent).toBe(false);
+    expect(findAnswer(deps.db, VALID_ID)?.details).toBe("kept");
+  });
+
   it("does not count a resend of an existing id toward the rate limit", () => {
     const deps = baseDeps(NOW, 1);
     expect(post(JSON.stringify(validAnswer({ id: idFor(1) })), deps).status).toBe(201);

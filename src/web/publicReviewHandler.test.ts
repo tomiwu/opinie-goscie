@@ -34,7 +34,7 @@ afterEach(() => {
 });
 
 describe("completePublicChoice", () => {
-  it("sends the answer with the public choice, opens the review window, then thanks", async () => {
+  it("records the choice, opens the review page, then sends", async () => {
     const order: string[] = [];
     vi.spyOn(dispatch, "dispatchFlowAnswer").mockImplementation(async () => {
       order.push("send");
@@ -53,7 +53,7 @@ describe("completePublicChoice", () => {
         order.push("commit");
       },
     );
-    expect(order).toEqual(["commit", "send", "open"]);
+    expect(order).toEqual(["commit", "open", "send"]);
     expect(committed).toMatchObject({ step: "thanks", publicChoice: "google" });
     expect(dispatch.dispatchFlowAnswer).toHaveBeenCalledTimes(1);
   });
