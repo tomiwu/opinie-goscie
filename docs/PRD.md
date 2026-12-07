@@ -23,16 +23,23 @@ Less happy guests tell the hotel what was wrong. The hotel sees all answers on a
 
 ## 4. Flow
 
+Version 2 (decision D23, 7 December 2026). It replaces the 4-star and 1-3 star branches of version 1.
+
 1. The QR code opens `https://<host>/?place=<placeId>`. Example places: `reception`, `restaurant`.
-2. No overall score at the start. The page asks "How was your stay?" and shows 5 stars (like Google).
-3. 5 stars: thank the guest. The guest selects "Google" or "Facebook". The link opens the review page.
-4. 4 stars: one short question "What can we do better?" (free text, optional) and the room number
-   (optional). Then the guest selects Google or Facebook.
-5. 1-3 stars: easy choices (multi-select): room, cleanliness, restaurant, staff, noise, other.
-   Free-text details. Room number (optional). Optional contact (phone or email) with a consent box.
-   Then thanks. After the thanks, a small Google/Facebook link shows when the config flag
-   `showPublicLinksAfterLowScore` is true (default: true).
-6. The page sends each answer to the receiver (see D11). The page never blocks the guest when the send fails:
+2. Screen 1 shows the logo on the paper background, the place chip, the title "How was your stay?", one short
+   lead line, 5 overall stars and an optional room number field below the stars (D25, D26). Contact data is not on
+   this screen. A tap on a star goes to the next step. The room number that the guest typed before the tap is kept.
+3. Overall 5 stars: no area screen. The guest sees the thanks text and the Google and Facebook invitation
+   (same rule as D23).
+4. Overall 1-4 stars: a new screen with one row of 5 stars per area (D24). The guest can skip an area. The screen
+   also has an optional details box. A button goes on.
+5. The decision (D23): invite to Google and Facebook only when every rated area has 4 or 5 stars.
+   If the guest rated no area, the overall score decides: overall 4 invites, overall 1-3 does not.
+6. Invited guest: thanks text plus the Google and Facebook buttons.
+7. Not invited guest (any rated area has 1-3 stars): no public link at all. The guest sees the optional contact
+   field (phone or email) with a consent box, then the thanks text. The config flag
+   `showPublicLinksAfterLowScore` does not apply to this path. It stays in the config for a later change.
+8. The page sends the answer to the receiver (see D11). The page never blocks the guest when the send fails:
    it keeps the answer in localStorage and tries again on the next visit.
 
 ## 5. Decisions (veto allowed)
@@ -41,10 +48,10 @@ Less happy guests tell the hotel what was wrong. The hotel sees all answers on a
 |---|----------|----------|--------|
 | D1 | QR places | Reception and restaurant now. Maybe ballroom/wedding later. The place comes from the URL parameter `place`. Places are config (`src/config/places.ts` or JSON), not code. An unknown or missing place is stored as `unknown`. | Tomasz, grill round 2. |
 | D2 | Start of the flow | No overall score. The guest selects 1-5 stars. | Tomasz, brief. |
-| D3 | 5 stars | Thanks + the guest selects Google or Facebook. | Tomasz, brief. |
-| D4 | 4 stars | "What can we do better?" + room number (both optional), then Google/Facebook choice. | Tomasz, brief. |
-| D5 | 1-3 stars | Easy choices (room, cleanliness, restaurant, staff, noise, other), details, room number, optional contact with consent box, thanks. | Tomasz, brief and Q6. |
-| D6 | Review gating | A small Google/Facebook link after the low-score form. Config flag `showPublicLinksAfterLowScore`, default `true`. Tomasz knows the Google policy and the EU Omnibus / UOKiK risk and accepts it. | Tomasz, round 2: "we do not care about the Omnibus directive for now", the link is optional. |
+| D3 | 5 stars | Thanks + the guest selects Google or Facebook. | Tomasz, brief. **Superseded by D23.** |
+| D4 | 4 stars | "What can we do better?" + room number (both optional), then Google/Facebook choice. | Tomasz, brief. **Superseded by D23.** |
+| D5 | 1-3 stars | Easy choices (room, cleanliness, restaurant, staff, noise, other), details, room number, optional contact with consent box, thanks. | Tomasz, brief and Q6. **Superseded by D23 and D24.** |
+| D6 | Review gating | A small Google/Facebook link after the low-score form. Config flag `showPublicLinksAfterLowScore`, default `true`. Tomasz knows the Google policy and the EU Omnibus / UOKiK risk and accepts it. | Tomasz, round 2: "we do not care about the Omnibus directive for now", the link is optional. **Superseded by D23 for the new flow. The flag stays in the config.** |
 | D7 | Voice memo | NOT in scope. | Tomasz, round 2. |
 | D8 | Emails | NO emails. Dashboard only. | Tomasz, round 2. |
 | D9 | Dashboard login | Out of scope for v1. Later: own logins (not Google). Until then the receiver listens only on the local hotel network or localhost (see D11). Open item O1. | Tomasz, round 2. |
@@ -61,6 +68,11 @@ Less happy guests tell the hotel what was wrong. The hotel sees all answers on a
 | D20 | Issue order | For the fastest proof of concept, the loop takes the guest page first (#2, #3, #4, #5, #6, #7, #8), then #10 (receiver), then #9, #11, #12. #13 and #14 stay last. The current labels and "Blocked by" lines already give this order. | Tomasz, 2026-12-06. |
 | D21 | Publish to Pages | Tomasz said to publish the page on GitHub Pages on 7 December 2026 (09:43 Europe/Warsaw). The live URL is `https://tomiwu.github.io/opinie-goscie/`. The Pages source is GitHub Actions. | Tomasz, 2026-12-07, in his own words: "Publish it on GitHub Pages now." |
 | D22 | Loop agents | From 6 December 2026: the loop uses the local Cursor CLI (`agent` / `cursor-agent` on the box) as the only agent (`AGENT_PRIMARY=cursor`). It does not use Cursor cloud agents. Implementer model: `composer-2.5`. Reviewer model: `grok-4.7-high`. The API key is `CURSOR_API_KEY` in `.sandcastle/.env` (gitignored). The 7 CI checks, the CRAP < 6 gate, and auto-merge only when green stay in force. | Tomasz, 2026-12-06: the Claude limit blocked the loop; switch to cheap Cursor CLI models now. |
+| D23 | Public review rule (gating) | Invite to Google and Facebook ONLY when every rated area has 4 or 5 stars. An overall 5 skips the area screen and goes straight to the invitation. If any rated area has 1-3 stars, show NO public invitation: show the optional contact field with a consent box, then the thanks text. If the guest rated no area: overall 4 invites, overall 1-3 does not. Tomasz was told about the risk: Google's Maps User Generated Content policy forbids merchants to "selectively solicit positive reviews from customers" (https://support.google.com/contributionpolicy/answer/7400114); the US FTC Endorsement Guides, 16 CFR 255.2(d) and Example 11, say that inviting only very positive raters to third-party sites may be unfair or deceptive (https://www.ecfr.gov/current/title-16/section-255.2); the EU Omnibus rules and UOKiK carry a similar risk. Tomasz chose this rule with this knowledge. The recommended default was the same invitation for every guest. | Tomasz, 7 December 2026 (answer to t8s3): the gating alternative. Research notes: `docs/round2-research.md`. |
+| D24 | Areas | Area ids: `room`, `cleanliness`, `restaurant`, `staff`, `spa`, `noise`. Reception and unknown place: Room, Cleanliness, Restaurant, Staff, Spa, Noise (6 rows). Restaurant QR: Food and drink (`restaurant`), Service (`staff`), Cleanliness (`cleanliness`), Atmosphere (`noise`) (4 rows). The guest can skip an area. All 4 languages (PL, EN, DE, UK). The area list per place is config (`src/shared/config.ts`). Ballroom and conference come later with their own place. | Tomasz, 7 December 2026: "use your default". |
+| D25 | Optional fields | The optional room number is on screen 1, below the stars. Contact and consent are at the end, after the area ratings, only for a guest who gets no public invitation. The optional details box is on the area screen. | Tomasz, 7 December 2026. |
+| D26 | First screen look | The logo sits on the light paper background. No cream plate. No dark night header. Add one short lead line and the place chip (see the mockup `docs/mockups/mock-01-first-screen-390x844.png`; also `mock-02-area-ratings-390x844.png` and `mock-03-public-invite-390x844.png`). | Tomasz, 7 December 2026. |
+| D27 | Round 2 delivery | Issues #32-#37 are cut from the round 2 proposal. The loop runs with the local Cursor CLI (D22), AUTO_MERGE=1, state in `/workspace/opinie-goscie-state/`. Each merge to `main` deploys GitHub Pages (approved by Tomasz, D21). After the last merge the owner bot checks the live site and saves screenshots. | Tomasz, 7 December 2026. |
 | PS1 | Repo name | `tomiwu/opinie-goscie`. | Tomasz. |
 | PS2 | Visibility | PUBLIC, MIT. No guest data, no secrets in the repo. Hotel brand assets (logo) are not under MIT (see README). | Tomasz, round 2: "keep it public". |
 | PS3 | GitHub token | Fine-grained PAT for this repo only (Contents, Issues, Pull requests, Workflows, Administration). Stored in `.sandcastle/.env` (gitignored) on the box. | Tomasz. |
@@ -68,16 +80,19 @@ Less happy guests tell the hotel what was wrong. The hotel sees all answers on a
 | PS5 | Stack | See D16. | Default. |
 | PS6 | CI jobs | See D17. | Tomasz. |
 
-## 6. Answer data model (v1)
+## 6. Answer data model (v2)
 
 ```ts
+type Area = "room" | "cleanliness" | "restaurant" | "staff" | "spa" | "noise";
+
 type Answer = {
   id: string;            // UUID made in the browser (idempotent send)
   createdAt: string;     // ISO 8601, UTC
   place: string;         // from ?place=, "unknown" if missing or not in config
   lang: "pl" | "en" | "de" | "uk";
-  stars: 1 | 2 | 3 | 4 | 5;
-  categories: ("room" | "cleanliness" | "restaurant" | "staff" | "noise" | "other")[]; // 1-3 stars only
+  stars: 1 | 2 | 3 | 4 | 5;               // the overall score. Never an average of the areas.
+  categoryScores: Partial<Record<Area, 1 | 2 | 3 | 4 | 5>>; // only the areas the guest rated. Empty when stars is 5.
+  categories: string[];  // legacy (version 1). Always empty for new answers. Old rows keep their values.
   details: string;       // max 2000 chars, may be empty
   room: string;          // max 10 chars, may be empty
   contact: string;       // max 200 chars; empty unless consent is true
@@ -87,6 +102,9 @@ type Answer = {
 ```
 
 The receiver rejects an answer with contact data and `contactConsent: false`.
+The receiver rejects an unknown area id, a score outside 1-5, and `categoryScores` when `stars` is 5.
+An old answer without `categoryScores` stays valid (it reads as an empty object).
+The dashboard and the CSV show the overall stars and one column per area id (empty when the guest skipped the area).
 
 ## 7. Brand tokens (from tomiwu/gosciniec-uniejow-www `src/app/globals.css`, light theme A "Złota godzina")
 
