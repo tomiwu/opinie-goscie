@@ -13,6 +13,7 @@ const BASE: Answer = {
   lang: "en",
   stars: 3,
   categories: ["room"],
+  categoryScores: {},
   details: "note",
   room: "101",
   contact: "test@example.com",

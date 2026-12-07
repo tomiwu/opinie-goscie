@@ -171,6 +171,7 @@ function rowToAnswer(row: Record<string, unknown>): Answer {
     lang: row["lang"] as Answer["lang"],
     stars: Number(row["stars"]) as Answer["stars"],
     categories: JSON.parse(String(row["categories"])) as Answer["categories"],
+    categoryScores: {},
     details: String(row["details"]),
     room: String(row["room"]),
     contact: String(row["contact"]),

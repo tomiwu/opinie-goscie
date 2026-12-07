@@ -20,6 +20,7 @@ function base(overrides: Partial<Answer> = {}): Answer {
     place: "reception",
     lang: "en",
     stars: 3,
+    categoryScores: {},
     categories: ["room"],
     details: "",
     room: "101",
@@ -99,11 +100,72 @@ describe("validateAnswer", () => {
     delete raw.room;
     delete raw.contact;
     delete raw.categories;
+    delete raw.categoryScores;
     delete raw.contactConsent;
     const result = validateAnswer(raw);
     expect(result).toEqual({
       ok: true,
-      answer: base({ details: "", room: "", contact: "", categories: [], contactConsent: false }),
+      answer: base({
+        details: "",
+        room: "",
+        contact: "",
+        categories: [],
+        categoryScores: {},
+        contactConsent: false,
+      }),
+    });
+  });
+
+  it("accepts a legacy answer without categoryScores", () => {
+    const raw: Record<string, unknown> = { ...base() };
+    delete raw.categoryScores;
+    expect(validateAnswer(raw)).toEqual({ ok: true, answer: base({ categoryScores: {} }) });
+  });
+
+  it("accepts valid categoryScores for low overall stars", () => {
+    const answer = base({ categoryScores: { room: 4, staff: 5 } });
+    expect(validateAnswer(answer)).toEqual({ ok: true, answer });
+  });
+
+  it("rejects unknown area ids in categoryScores", () => {
+    const result = validateAnswer({
+      ...base(),
+      categoryScores: { wifi: 4 },
+    });
+    expect(result).toEqual({ ok: false, errors: ["invalid_area"] });
+  });
+
+  it("rejects area scores outside 1-5", () => {
+    expect(validateAnswer({ ...base(), categoryScores: { room: 0 } })).toEqual({
+      ok: false,
+      errors: ["invalid_area_score"],
+    });
+    expect(validateAnswer({ ...base(), categoryScores: { room: 6 } })).toEqual({
+      ok: false,
+      errors: ["invalid_area_score"],
+    });
+    expect(validateAnswer({ ...base(), categoryScores: { room: "4" } })).toEqual({
+      ok: false,
+      errors: ["invalid_area_score"],
+    });
+  });
+
+  it("rejects categoryScores when overall stars is 5", () => {
+    expect(
+      validateAnswer({
+        ...base({ stars: 5, categories: [] }),
+        categoryScores: { room: 5 },
+      }),
+    ).toEqual({
+      ok: false,
+      errors: ["category_scores_not_allowed"],
+    });
+  });
+
+  it("rejects categoryScores that is not an object", () => {
+    expect(validateAnswer({ ...base(), categoryScores: [] })).toEqual({
+      ok: false,
+      errors: ["invalid_category_scores"],
     });
   });
 
@@ -390,14 +452,14 @@ describe("newAnswer", () => {
     uuidSpy.mockRestore();
   });
 
-  it("trims text, drops high-score categories, and copies the category list", () => {
-    const categories: Answer["categories"] = ["cleanliness"];
+  it("trims text, writes empty legacy categories, and stores categoryScores", () => {
+    const scores: NonNullable<Answer["categoryScores"]> = { cleanliness: 3 };
     const answer = newAnswer(
       {
         place: "  reception  ",
         lang: "en",
         stars: 2,
-        categories,
+        categoryScores: scores,
         details: "  loud  ",
         room: " 101 ",
         contact: "  test@example.com  ",
@@ -405,24 +467,26 @@ describe("newAnswer", () => {
       },
       { id: () => VALID_ID, now: () => new Date(VALID_ISO) },
     );
-    categories.push("staff");
+    scores.cleanliness = 2;
     expect(answer.place).toBe("reception");
     expect(answer.details).toBe("loud");
     expect(answer.room).toBe("101");
     expect(answer.contact).toBe("test@example.com");
-    expect(answer.categories).toEqual(["cleanliness"]);
+    expect(answer.categories).toEqual([]);
+    expect(answer.categoryScores).toEqual({ cleanliness: 3 });
     expect(validateAnswer(answer)).toEqual({ ok: true, answer });
 
     const high = newAnswer(
       {
         place: "restaurant",
         lang: "uk",
-        stars: 4,
-        categories: ["room", "staff"],
+        stars: 5,
+        categoryScores: { room: 4 },
       },
       { id: () => VALID_ID, now: () => new Date(VALID_ISO) },
     );
     expect(high.categories).toEqual([]);
+    expect(high.categoryScores).toEqual({});
     expect(validateAnswer(high)).toEqual({ ok: true, answer: high });
   });
 

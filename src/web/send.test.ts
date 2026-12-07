@@ -13,6 +13,7 @@ function sampleAnswer(overrides: Partial<Answer> = {}): Answer {
     lang: "en",
     stars: 3,
     categories: ["room"],
+    categoryScores: {},
     details: "",
     room: "101",
     contact: "",

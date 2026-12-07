@@ -71,7 +71,8 @@ describe("low score flow", () => {
       expect(answers).toHaveLength(1);
       expect(answers[0]).toMatchObject({
         stars: 2,
-        categories: ["noise"],
+        categories: [],
+        categoryScores: {},
         details: "Loud hallway",
         room: "101",
         contact: "test@example.com",

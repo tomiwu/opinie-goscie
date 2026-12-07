@@ -222,7 +222,8 @@ describe("toAnswer", () => {
       place: "reception",
       lang: "en",
       stars: 2,
-      categories: ["noise"],
+      categories: [],
+      categoryScores: {},
       details: "Loud",
       room: "101",
       publicChoice: null,
@@ -242,6 +243,7 @@ describe("toAnswer", () => {
       room: "8",
       publicChoice: "facebook",
       categories: [],
+      categoryScores: {},
     });
     expect(validateAnswer(answer).ok).toBe(true);
   });
@@ -280,6 +282,7 @@ describe("toAnswer", () => {
       lang: "pl",
       publicChoice: "google",
       details: "",
+      categoryScores: {},
     });
     expect(validateAnswer(answer).ok).toBe(true);
   });

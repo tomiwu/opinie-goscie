@@ -50,7 +50,8 @@ function expectLowAnswer(answer: Answer | null | undefined, lang: Lang, details:
     room: "101",
     contact: "test@example.com",
     contactConsent: true,
-    categories: ["noise"],
+    categories: [],
+    categoryScores: {},
     details,
   });
 }
