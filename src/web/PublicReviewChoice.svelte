@@ -1,29 +1,23 @@
 <script lang="ts">
   import type { PublicChoice } from "../shared/answer";
   import type { Lang } from "../shared/lang";
-  import type { MessageKey } from "../shared/i18n/en";
   import { t } from "../shared/i18n";
   import { reviewUrl } from "./reviewClick";
   import BackToStarsButton from "./BackToStarsButton.svelte";
 
   type Props = {
     lang: Lang;
-    thanksKey: MessageKey;
     onChoose: (choice: Exclude<PublicChoice, null>) => void;
     onBack: () => void;
   };
 
-  let { lang, thanksKey, onChoose, onBack }: Props = $props();
+  let { lang, onChoose, onBack }: Props = $props();
 
   function onLinkClick(choice: Exclude<PublicChoice, null>, event: MouseEvent): void {
     event.preventDefault();
     onChoose(choice);
   }
 </script>
-
-<BackToStarsButton {lang} {onBack} />
-
-<h2 class="thanks-heading">{t(lang, thanksKey)}</h2>
 
 <div class="review-actions">
   <a
@@ -46,15 +40,9 @@
   </a>
 </div>
 
-<style>
-  .thanks-heading {
-    margin: 0 0 1.25rem;
-    font-family: var(--serif);
-    font-weight: 500;
-    font-size: 1.25rem;
-    line-height: 1.35;
-  }
+<BackToStarsButton {lang} {onBack} />
 
+<style>
   .review-actions {
     display: flex;
     flex-direction: column;

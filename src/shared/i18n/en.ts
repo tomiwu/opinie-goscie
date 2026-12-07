@@ -32,8 +32,10 @@ export const en = {
   areasLead:
     "You gave {n} stars overall. Rate the areas you used. You can skip an area that you did not use.",
   areaSkipHint: "Leave empty if not used",
+  areaClearRating: "Clear rating",
   continueButton: "Continue",
   backToOverallScore: "Back to overall score",
+  backToAreas: "Back to area ratings",
   detailsLabel: "Details (optional)",
   contactLabel: "Phone or email (optional)",
   consentText:

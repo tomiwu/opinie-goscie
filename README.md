@@ -1,8 +1,9 @@
 # opinie-goscie
 
-Guest feedback page for the hotel **Gościniec Uniejów**. A guest scans a QR code, gives 1-5 stars,
-and either gets an invitation to post a public review (Google / Facebook) or tells the hotel what was
-wrong. Answers go to a small receiver on the hotel machine with a dashboard.
+Guest feedback page for the hotel **Gościniec Uniejów**. A guest scans a QR code, gives 1-5 stars (optional room number on the first screen),
+rates hotel areas when the overall score is 1-4, and either gets an invitation to post a public review
+(Google / Facebook) or an optional contact step at the end. Answers go to a small receiver on the hotel
+machine with a dashboard.
 
 - **Visibility: PUBLIC. Licence: MIT** (see `LICENSE`) for the code. The hotel logo
   (`static/brand/`) belongs to Gościniec Uniejów and is NOT under MIT. The Fraunces font is under the

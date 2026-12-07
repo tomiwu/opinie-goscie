@@ -34,8 +34,10 @@ export const de = {
   areasLead:
     "Sie haben insgesamt {n} von 5 Sternen gegeben. Bewerten Sie die Bereiche, die Sie genutzt haben. Sie können einen Bereich überspringen, den Sie nicht genutzt haben.",
   areaSkipHint: "Leer lassen, wenn nicht genutzt",
+  areaClearRating: "Bewertung löschen",
   continueButton: "Weiter",
   backToOverallScore: "Zurück zur Gesamtbewertung",
+  backToAreas: "Zurück zu den Bereichen",
   detailsLabel: "Details (optional)",
   contactLabel: "Telefon oder E-Mail (optional)",
   consentText:

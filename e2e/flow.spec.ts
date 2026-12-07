@@ -34,97 +34,72 @@ function readStoredAnswers(raw: string | null): Answer[] {
   return parsed as Answer[];
 }
 
-async function fillLowForm(page: Page, lang: Lang, details: string): Promise<void> {
-  await page.getByRole("checkbox", { name: t(lang, "categoryNoise") }).check();
-  await page.getByLabel(t(lang, "detailsLabel")).fill(details);
-  await page.getByLabel(t(lang, "roomLabel")).fill("101");
-  await page.getByRole("checkbox", { name: t(lang, "consentText") }).check();
-  await page.getByLabel(t(lang, "contactLabel")).fill("test@example.com");
-}
-
-function expectLowAnswer(answer: Answer | null | undefined, lang: Lang, details: string): void {
-  expect(answer).toMatchObject({
-    stars: 2,
-    lang,
-    place: "reception",
-    room: "101",
-    contact: "test@example.com",
-    contactConsent: true,
-    categories: [],
-    categoryScores: {},
-    details,
-  });
-}
-
 for (const { playwrightLocale, lang } of FLOW_LOCALES) {
   test.describe(`star flow (${playwrightLocale})`, () => {
     test.use({ locale: playwrightLocale, viewport: { width: 390, height: 844 } });
 
-    test("5-star path shows thanks and public review links from config", async ({ page }) => {
+    test("5-star path shows invitation and sends on entry", async ({ page }) => {
       await openFresh(page);
       await expect(
         page.getByRole("heading", { level: 1, name: t(lang, "questionStay") }),
       ).toBeVisible();
       await page.getByRole("radio", { name: t(lang, "starAria5") }).click();
       await expect(
-        page.getByRole("heading", { level: 2, name: t(lang, "thanksFive") }),
+        page.getByRole("heading", { level: 1, name: t(lang, "thanksFive") }),
       ).toBeVisible();
+      await expect(page.getByRole("heading", { name: t(lang, "questionStay") })).toHaveCount(0);
+      await expect(page.getByText(t(lang, "firstLead"))).toHaveCount(0);
       const google = page.getByRole("link", { name: t(lang, "reviewGoogle") });
       const facebook = page.getByRole("link", { name: t(lang, "reviewFacebook") });
       await expect(google).toBeVisible();
       await expect(facebook).toBeVisible();
       await expect(google).toHaveAttribute("href", googleReviewUrl);
       await expect(facebook).toHaveAttribute("href", facebookReviewUrl);
+      const raw = await page.evaluate((key) => localStorage.getItem(key), TEST_ANSWERS_KEY);
+      expect(readStoredAnswers(raw)).toHaveLength(1);
       await expectNoAxe(page);
     });
 
-    test("4-star path collects feedback and shows the public choice", async ({ page }) => {
+    test("4-star path with no area ratings still invites", async ({ page }) => {
       await openFresh(page);
       await page.getByRole("radio", { name: t(lang, "starAria4") }).click();
-      await expect(page.getByLabel(t(lang, "improveQuestion"))).toBeVisible();
-      await expect(page.getByLabel(t(lang, "roomLabel"))).toBeVisible();
-      await expectNoAxe(page);
-      await page.getByLabel(t(lang, "improveQuestion")).fill("E2E warmer room");
-      await page.getByLabel(t(lang, "roomLabel")).fill("101");
-      await page.getByRole("button", { name: t(lang, "sendButton") }).click();
       await expect(
-        page.getByRole("heading", { level: 2, name: t(lang, "thanksFour") }),
+        page.getByRole("heading", { level: 1, name: t(lang, "areasTitle") }),
       ).toBeVisible();
+      await expect(page.getByRole("heading", { name: t(lang, "questionStay") })).toHaveCount(0);
+      await expectNoAxe(page);
+      await page.getByRole("button", { name: t(lang, "continueButton") }).click();
       await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toBeVisible();
-      await expect(page.getByRole("link", { name: t(lang, "reviewFacebook") })).toBeVisible();
       await expectNoAxe(page);
     });
 
-    test("2-star path stores the answer in test mode and shows small public links", async ({
-      page,
-    }) => {
+    test("2-star path stores the answer after contact decline", async ({ page }) => {
       await openFresh(page, "/?place=reception");
       await page.getByRole("radio", { name: t(lang, "starAria2") }).click();
-      await expect(
-        page.getByRole("checkbox", { name: t(lang, "categoryCleanliness") }),
-      ).toBeVisible();
+      await page.getByRole("button", { name: t(lang, "continueButton") }).click();
+      await expect(page.getByRole("heading", { name: t(lang, "contactStepTitle") })).toBeVisible();
       await expectNoAxe(page);
-      const details = "E2E corridor noise";
-      await fillLowForm(page, lang, details);
-      await page.getByRole("button", { name: t(lang, "sendButton") }).click();
-      await expect(
-        page.getByRole("heading", { level: 2, name: t(lang, "thanksLow") }),
-      ).toBeVisible();
-      await expect(page.getByText(t(lang, "publicLinkHint"))).toBeVisible();
-      await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toBeVisible();
-      await expect(page.getByRole("link", { name: t(lang, "reviewFacebook") })).toBeVisible();
+      await page.getByRole("button", { name: t(lang, "contactDecline") }).click();
+      await expect(page.getByRole("heading", { name: t(lang, "thanksNoInvite") })).toBeVisible();
+      await expect(page.getByRole("link", { name: t(lang, "reviewGoogle") })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: t(lang, "reviewFacebook") })).toHaveCount(0);
       await expectNoAxe(page);
       const raw = await page.evaluate((key) => localStorage.getItem(key), TEST_ANSWERS_KEY);
       const answers = readStoredAnswers(raw);
       expect(answers).toHaveLength(1);
-      expectLowAnswer(answers[0], lang, details);
+      expect(answers[0]).toMatchObject({
+        stars: 2,
+        lang,
+        place: "reception",
+        categoryScores: {},
+        publicChoice: null,
+      });
     });
 
     test("posts the answer to the endpoint @endpoint", async ({ page }) => {
       let posted: Answer | null = null;
       await page.route(FEEDBACK_ENDPOINT, async (route) => {
         expect(route.request().method()).toBe("POST");
-        expect(route.request().url()).toBe(FEEDBACK_ENDPOINT);
         posted = JSON.parse(route.request().postData() ?? "null") as Answer;
         await route.fulfill({
           status: 200,
@@ -135,15 +110,18 @@ for (const { playwrightLocale, lang } of FLOW_LOCALES) {
       await openFresh(page, "/?place=reception");
       expect(new URL(page.url()).port).toBe(String(ENDPOINT_PREVIEW_PORT));
       await expect(page.getByText(t(lang, "testModeBadge"))).toHaveCount(0);
-      await page.getByRole("radio", { name: t(lang, "starAria2") }).click();
-      const details = "E2E endpoint body";
-      await fillLowForm(page, lang, details);
-      await page.getByRole("button", { name: t(lang, "sendButton") }).click();
+      await page.getByRole("radio", { name: t(lang, "starAria5") }).click();
       await expect(
-        page.getByRole("heading", { level: 2, name: t(lang, "thanksLow") }),
+        page.getByRole("heading", { level: 1, name: t(lang, "thanksFive") }),
       ).toBeVisible();
       await expectNoAxe(page);
-      expectLowAnswer(posted, lang, details);
+      expect(posted).toMatchObject({
+        stars: 5,
+        lang,
+        place: "reception",
+        categoryScores: {},
+        publicChoice: null,
+      });
       const queued = await page.evaluate((key) => localStorage.getItem(key), QUEUE_KEY);
       expect(readStoredAnswers(queued)).toHaveLength(0);
       const stored = await page.evaluate((key) => localStorage.getItem(key), TEST_ANSWERS_KEY);

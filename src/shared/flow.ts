@@ -1,30 +1,26 @@
 import {
   newAnswer,
   type Answer,
-  type AnswerCategory,
+  type CategoryScores,
   type Lang,
   type NewAnswerDeps,
   type PublicChoice,
 } from "./answer.js";
+import { shouldInvitePublic } from "./publicInvite.js";
 
-export type Step = "stars" | "high" | "mid" | "low" | "thanks";
+export type Step = "stars" | "areas" | "invite" | "contact" | "thanks";
 
 export type StarRating = 1 | 2 | 3 | 4 | 5;
 
 export type FlowState = {
   step: Step;
   stars: StarRating | null;
-  midText: string;
   room: string;
-  categories: AnswerCategory[];
+  categoryScores: CategoryScores;
   details: string;
   contact: string;
   contactConsent: boolean;
   publicChoice: PublicChoice;
-};
-
-export type FlowConfig = {
-  showPublicLinksAfterLowScore: boolean;
 };
 
 export type FlowContext = {
@@ -32,15 +28,12 @@ export type FlowContext = {
   lang: Lang;
 };
 
-export type MidSubmit = {
-  midText?: string;
-  room?: string;
+export type AreasSubmit = {
+  categoryScores: CategoryScores;
+  details?: string;
 };
 
-export type LowSubmit = {
-  categories: AnswerCategory[];
-  details?: string;
-  room?: string;
+export type ContactSubmit = {
   contact?: string;
   contactConsent?: boolean;
 };
@@ -52,9 +45,8 @@ export function initialFlowState(): FlowState {
 function emptyFields(base: Pick<FlowState, "step" | "stars">): FlowState {
   return {
     ...base,
-    midText: "",
     room: "",
-    categories: [],
+    categoryScores: {},
     details: "",
     contact: "",
     contactConsent: false,
@@ -66,63 +58,85 @@ function trim(value: string | undefined): string {
   return value === undefined ? "" : value.trim();
 }
 
-function isLowScore(stars: StarRating | null): boolean {
-  return stars !== null && stars <= 3;
+function stepAfterStars(stars: StarRating): Step {
+  return stars === 5 ? "invite" : "areas";
 }
 
-function stepForStars(stars: StarRating): Step {
-  if (stars === 5) return "high";
-  if (stars === 4) return "mid";
-  return "low";
+export function setRoomOnStars(state: FlowState, room: string): FlowState {
+  if (state.step !== "stars") return state;
+  return { ...state, room: room.slice(0, 10) };
 }
 
 export function selectStars(state: FlowState, stars: StarRating): FlowState {
   if (state.step !== "stars") return state;
-  return emptyFields({ step: stepForStars(stars), stars });
+  const room = state.room;
+  return { ...emptyFields({ step: stepAfterStars(stars), stars }), room };
 }
 
-export function submitMid(state: FlowState, fields: MidSubmit): FlowState {
-  if (state.step !== "mid" || state.stars !== 4) return state;
-  return {
-    ...state,
-    step: "high",
-    midText: trim(fields.midText),
-    room: trim(fields.room),
-  };
+function inviteAfterAreas(stars: StarRating, categoryScores: CategoryScores): Step {
+  return shouldInvitePublic(stars, categoryScores) ? "invite" : "contact";
 }
 
-export function submitLow(state: FlowState, fields: LowSubmit): FlowState {
-  if (state.step !== "low" || !isLowScore(state.stars)) return state;
+export function setAreaFields(
+  state: FlowState,
+  categoryScores: CategoryScores,
+  details: string,
+): FlowState {
+  if (state.step !== "areas") return state;
+  return { ...state, categoryScores, details };
+}
+
+export function submitAreas(state: FlowState, fields: AreasSubmit): FlowState {
+  if (state.step !== "areas" || state.stars === null || state.stars === 5) return state;
+  const categoryScores = compactScores(fields.categoryScores);
+  const details = trim(fields.details);
+  const step = inviteAfterAreas(state.stars, categoryScores);
+  return { ...state, categoryScores, details, step };
+}
+
+export function submitContact(state: FlowState, fields: ContactSubmit): FlowState {
+  if (state.step !== "contact") return state;
+  const consent = fields.contactConsent ?? false;
   return {
     ...state,
     step: "thanks",
-    categories: [...fields.categories],
-    details: trim(fields.details),
-    room: trim(fields.room),
-    contact: trim(fields.contact),
-    contactConsent: fields.contactConsent ?? false,
+    contact: consent ? trim(fields.contact) : "",
+    contactConsent: consent,
   };
 }
 
+export function declineContact(state: FlowState): FlowState {
+  if (state.step !== "contact") return state;
+  return { ...state, step: "thanks", contact: "", contactConsent: false };
+}
+
 export function choosePublic(state: FlowState, choice: "google" | "facebook"): FlowState {
-  if (state.step !== "high") return state;
+  if (state.step !== "invite") return state;
   return { ...state, step: "thanks", publicChoice: choice };
 }
 
-export function backToStars(state: FlowState): FlowState {
-  if (state.step === "mid" || state.step === "low" || state.step === "high") {
-    return initialFlowState();
+export function backFromAreas(state: FlowState): FlowState {
+  if (state.step !== "areas") return state;
+  return { ...initialFlowState(), room: state.room };
+}
+
+export function backFromInvite(state: FlowState): FlowState {
+  if (state.step !== "invite" || state.stars === null) return state;
+  if (state.stars === 5) return { ...initialFlowState(), room: state.room };
+  return { ...state, step: "areas", publicChoice: null };
+}
+
+export function backFromContact(state: FlowState): FlowState {
+  if (state.step !== "contact") return state;
+  return { ...state, step: "areas", contact: "", contactConsent: false };
+}
+
+function compactScores(scores: CategoryScores): CategoryScores {
+  const out: CategoryScores = {};
+  for (const [key, value] of Object.entries(scores)) {
+    if (value !== undefined) out[key as keyof CategoryScores] = value;
   }
-  return state;
-}
-
-export function showSmallPublicLinks(state: FlowState, config: FlowConfig): boolean {
-  return state.step === "thanks" && isLowScore(state.stars) && config.showPublicLinksAfterLowScore;
-}
-
-function detailsForAnswer(state: FlowState): string {
-  if (state.stars === 4) return state.midText;
-  return state.details;
+  return out;
 }
 
 function requireStars(state: FlowState): StarRating {
@@ -136,8 +150,8 @@ export function toAnswer(state: FlowState, ctx: FlowContext, deps: NewAnswerDeps
       place: ctx.place,
       lang: ctx.lang,
       stars: requireStars(state),
-      categories: state.categories,
-      details: detailsForAnswer(state),
+      categoryScores: state.categoryScores,
+      details: state.details,
       room: state.room,
       contact: state.contact,
       contactConsent: state.contactConsent,
@@ -145,4 +159,12 @@ export function toAnswer(state: FlowState, ctx: FlowContext, deps: NewAnswerDeps
     },
     deps,
   );
+}
+
+export function shouldDispatchOnEnterInvite(step: Step, prev: Step): boolean {
+  return step === "invite" && prev !== "invite";
+}
+
+export function shouldDispatchOnContactComplete(step: Step, prev: Step): boolean {
+  return step === "thanks" && prev === "contact";
 }

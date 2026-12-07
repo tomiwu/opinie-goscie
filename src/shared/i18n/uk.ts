@@ -34,8 +34,10 @@ export const uk = {
   areasLead:
     "Загальна оцінка — {n} із 5. Оцініть зони, якими ви користувалися. Можна пропустити зону, якою ви не користувалися.",
   areaSkipHint: "Залиште порожнім, якщо не користувалися",
+  areaClearRating: "Скинути оцінку",
   continueButton: "Далі",
   backToOverallScore: "Назад до загальної оцінки",
+  backToAreas: "Назад до оцінок зон",
   detailsLabel: "Деталі (необов’язково)",
   contactLabel: "Телефон або e-mail (необов’язково)",
   consentText:
