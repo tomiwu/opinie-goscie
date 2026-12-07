@@ -1,5 +1,6 @@
 import {
   declineContact,
+  shouldDispatchOnEnterContact,
   shouldDispatchOnEnterInvite,
   submitAreas,
   submitContact,
@@ -21,7 +22,12 @@ export async function continueFromAreas(
 ): Promise<void> {
   const next = submitAreas(state, fields);
   commit(next);
-  if (next !== state && shouldDispatchOnEnterInvite(next.step, state.step)) {
+  if (next === state) return;
+  if (shouldDispatchOnEnterInvite(next.step, state.step)) {
+    await dispatchFlowAnswer(next, ctx, storage);
+    return;
+  }
+  if (shouldDispatchOnEnterContact(next.step, state.step)) {
     await dispatchFlowAnswer(next, ctx, storage);
   }
 }

@@ -77,6 +77,16 @@ describe("sendAnswer", () => {
     expect(storage.getItem("og-queue")).toBeNull();
   });
 
+  it("keeps the newest test-mode answer for the same id", async () => {
+    const storage = fakeStorage();
+    const fetchMock = vi.fn();
+    const first = sampleAnswer({ contact: "" });
+    const second = sampleAnswer({ contact: "test@example.com", contactConsent: true });
+    await sendAnswer(first, deps(storage, fetchMock, ""));
+    await sendAnswer(second, deps(storage, fetchMock, ""));
+    expect(readJson(storage, "og-test-answers")).toEqual([second]);
+  });
+
   it("returns test mode when storage throws", async () => {
     const storage = fakeStorage();
     const keys: string[] = [];

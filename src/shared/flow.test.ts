@@ -11,6 +11,7 @@ import {
   setAreaFields,
   setRoomOnStars,
   shouldDispatchOnContactComplete,
+  shouldDispatchOnEnterContact,
   shouldDispatchOnEnterInvite,
   submitAreas,
   submitContact,
@@ -180,11 +181,22 @@ describe("back navigation", () => {
 });
 
 describe("dispatch helpers", () => {
-  it("flags invite entry and contact completion", () => {
+  it("flags invite entry, contact entry and contact completion", () => {
     expect(shouldDispatchOnEnterInvite("invite", "stars")).toBe(true);
     expect(shouldDispatchOnEnterInvite("invite", "invite")).toBe(false);
+    expect(shouldDispatchOnEnterContact("contact", "areas")).toBe(true);
+    expect(shouldDispatchOnEnterContact("contact", "stars")).toBe(false);
     expect(shouldDispatchOnContactComplete("thanks", "contact")).toBe(true);
     expect(shouldDispatchOnContactComplete("thanks", "invite")).toBe(false);
+  });
+
+  it("keeps the same answer id across steps after stars are chosen", () => {
+    const invite = submitAreas(selectStars(initialFlowState(), 3), { categoryScores: { room: 4 } });
+    const thanked = choosePublic(invite, "google");
+    const first = toAnswer(invite, ctx);
+    const second = toAnswer(thanked, ctx);
+    expect(first.id).toBe(second.id);
+    expect(first.createdAt).toBe(second.createdAt);
   });
 });
 

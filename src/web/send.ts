@@ -44,9 +44,9 @@ function writeAnswers(storage: StorageLike, key: string, answers: Answer[]): voi
 }
 
 function appendAnswer(storage: StorageLike, key: string, answer: Answer): void {
-  const list = readAnswers(storage, key);
-  list.push(answer);
-  writeAnswers(storage, key, list);
+  const next = withoutId(readAnswers(storage, key), answer.id);
+  next.push(answer);
+  writeAnswers(storage, key, next);
 }
 
 function withoutId(answers: Answer[], id: string): Answer[] {

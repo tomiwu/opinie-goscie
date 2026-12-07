@@ -8,6 +8,7 @@ import type { MessageKey } from "../src/shared/i18n/en";
 import type { Lang } from "../src/shared/lang";
 import { QUEUE_KEY, TEST_ANSWERS_KEY } from "../src/web/send";
 import { ENDPOINT_PREVIEW_PORT, FEEDBACK_ENDPOINT } from "./feedbackEndpoint";
+import { createReceiverHarness } from "./receiverHarness";
 
 const SCREEN_DIR = path.join("test-results", "screens");
 
@@ -136,11 +137,94 @@ for (const { playwrightLocale, lang } of FLOW_V2_LOCALES) {
       expect(answer?.categoryScores).toEqual({ restaurant: 5 });
     });
 
-    test("posts the contact-path answer to the endpoint @endpoint", async ({ page }) => {
-      let posted: Answer | null = null;
+    test("stores early area answer without contact when the guest reaches contact @endpoint", async ({
+      page,
+    }) => {
+      const receiver = createReceiverHarness();
       await page.route(FEEDBACK_ENDPOINT, async (route) => {
-        posted = JSON.parse(route.request().postData() ?? "null") as Answer;
-        await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+        const out = receiver.fulfill(route.request().postData());
+        await route.fulfill({
+          status: out.status,
+          contentType: "application/json",
+          body: out.body ?? "{}",
+        });
+      });
+      await openFresh(page, `/?place=reception`);
+      await page.getByRole("radio", { name: t(lang, "starAria2") }).click();
+      await rateArea(page, lang, "categoryNoise", 1);
+      await page.getByRole("button", { name: t(lang, "continueButton") }).click();
+      await expect(page.getByRole("heading", { name: t(lang, "contactStepTitle") })).toBeVisible();
+      expect(receiver.countRows()).toBe(1);
+      expect(receiver.onlyRow()).toMatchObject({
+        stars: 2,
+        lang,
+        place: "reception",
+        categoryScores: { noise: 1 },
+        contact: "",
+        contactConsent: false,
+        publicChoice: null,
+      });
+    });
+
+    test("stores one row with contact after the guest submits contact @endpoint", async ({
+      page,
+    }) => {
+      const receiver = createReceiverHarness();
+      await page.route(FEEDBACK_ENDPOINT, async (route) => {
+        const out = receiver.fulfill(route.request().postData());
+        await route.fulfill({
+          status: out.status,
+          contentType: "application/json",
+          body: out.body ?? "{}",
+        });
+      });
+      await openFresh(page, `/?place=reception`);
+      await page.getByRole("radio", { name: t(lang, "starAria2") }).click();
+      await rateArea(page, lang, "categoryNoise", 1);
+      await page.getByRole("button", { name: t(lang, "continueButton") }).click();
+      await page.getByRole("checkbox", { name: t(lang, "consentText") }).check();
+      await page.getByLabel(t(lang, "contactLabel")).fill("test@example.com");
+      await page.getByRole("button", { name: t(lang, "sendButton") }).click();
+      await expect(page.getByRole("heading", { name: t(lang, "thanksNoInvite") })).toBeVisible();
+      expect(receiver.countRows()).toBe(1);
+      expect(receiver.onlyRow()).toMatchObject({
+        contact: "test@example.com",
+        contactConsent: true,
+        categoryScores: { noise: 1 },
+      });
+    });
+
+    test("stores one row with google after the guest clicks Google @endpoint", async ({ page }) => {
+      const receiver = createReceiverHarness();
+      await page.route(FEEDBACK_ENDPOINT, async (route) => {
+        const out = receiver.fulfill(route.request().postData());
+        await route.fulfill({
+          status: out.status,
+          contentType: "application/json",
+          body: out.body ?? "{}",
+        });
+      });
+      await openFresh(page, `/?place=reception`);
+      await page.getByRole("radio", { name: t(lang, "starAria5") }).click();
+      await page.getByRole("link", { name: t(lang, "reviewGoogle") }).click();
+      await expect(page.getByRole("heading", { name: t(lang, "thanksFive") })).toBeVisible();
+      expect(receiver.countRows()).toBe(1);
+      expect(receiver.onlyRow()).toMatchObject({
+        stars: 5,
+        publicChoice: "google",
+        contact: "",
+      });
+    });
+
+    test("posts the contact-path answer to the endpoint @endpoint", async ({ page }) => {
+      const receiver = createReceiverHarness();
+      await page.route(FEEDBACK_ENDPOINT, async (route) => {
+        const out = receiver.fulfill(route.request().postData());
+        await route.fulfill({
+          status: out.status,
+          contentType: "application/json",
+          body: out.body ?? "{}",
+        });
       });
       await openFresh(page, `/?place=reception`);
       expect(new URL(page.url()).port).toBe(String(ENDPOINT_PREVIEW_PORT));
@@ -149,7 +233,7 @@ for (const { playwrightLocale, lang } of FLOW_V2_LOCALES) {
       await page.getByRole("button", { name: t(lang, "continueButton") }).click();
       await page.getByRole("button", { name: t(lang, "contactDecline") }).click();
       await expect(page.getByRole("heading", { name: t(lang, "thanksNoInvite") })).toBeVisible();
-      expect(posted).toMatchObject({
+      expect(receiver.onlyRow()).toMatchObject({
         stars: 2,
         lang,
         place: "reception",

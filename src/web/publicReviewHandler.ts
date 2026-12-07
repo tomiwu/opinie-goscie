@@ -1,19 +1,20 @@
 import type { PublicChoice } from "../shared/answer";
-import { choosePublic, type FlowState } from "../shared/flow";
+import { choosePublic, type FlowContext, type FlowState } from "../shared/flow";
+import { dispatchFlowAnswer } from "./dispatchAnswer";
 import { reviewUrl } from "./reviewClick";
+import type { StorageLike } from "./send";
 
-/**
- * The answer is sent when the guest reaches the invite step.
- * A link click only opens the review site and records the choice in the UI.
- */
-export function completePublicChoice(
+export async function completePublicChoice(
   state: FlowState,
   choice: Exclude<PublicChoice, null>,
+  ctx: FlowContext,
+  storage: StorageLike,
   commit: (next: FlowState) => void,
-): void {
+): Promise<void> {
   const next = choosePublic(state, choice);
   if (next === state) return;
   commit(next);
+  await dispatchFlowAnswer(next, ctx, storage);
   openReviewUrl(reviewUrl(choice));
 }
 

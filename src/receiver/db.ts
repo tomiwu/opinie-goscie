@@ -1,5 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import type { Answer } from "../shared/answer.js";
+import { applyUpdatePatch, computeUpdatePatch, patchIsEmpty } from "./answerUpdate.js";
 import type { DashboardFilters } from "./dashboardFilters.js";
 import { warsawDayBoundsUtc } from "./formatWarsaw.js";
 
@@ -38,7 +39,13 @@ function hasColumn(db: DatabaseSync, name: string): boolean {
   return rows.some((row) => row.name === name);
 }
 
-export type StoreResult = "inserted" | "duplicate";
+export type StoreResult = "inserted" | "updated" | "duplicate";
+
+export function storeAnswer(db: DatabaseSync, answer: Answer, receivedAt: string): StoreResult {
+  const existing = findAnswer(db, answer.id);
+  if (existing === null) return insertAnswer(db, answer, receivedAt);
+  return applyUpdate(db, existing, answer);
+}
 
 export function insertAnswer(db: DatabaseSync, answer: Answer, receivedAt: string): StoreResult {
   const stmt = db.prepare(`
@@ -63,6 +70,13 @@ export function insertAnswer(db: DatabaseSync, answer: Answer, receivedAt: strin
     receivedAt,
   );
   return info.changes > 0 ? "inserted" : "duplicate";
+}
+
+function applyUpdate(db: DatabaseSync, existing: Answer, incoming: Answer): StoreResult {
+  const patch = computeUpdatePatch(existing, incoming);
+  if (patchIsEmpty(patch)) return "duplicate";
+  applyUpdatePatch(db, existing.id, patch);
+  return "updated";
 }
 
 export function deleteAnswer(db: DatabaseSync, id: string): boolean {

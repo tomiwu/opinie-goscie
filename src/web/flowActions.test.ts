@@ -50,11 +50,11 @@ describe("flowActions", () => {
     expect(dispatch.dispatchFlowAnswer).toHaveBeenCalledTimes(1);
   });
 
-  it("does not dispatch when areas lead to contact", async () => {
+  it("dispatches when areas lead to contact", async () => {
     vi.spyOn(dispatch, "dispatchFlowAnswer").mockResolvedValue(undefined);
     const start = selectStars(initialFlowState(), 2);
     await continueFromAreas(start, { categoryScores: { spa: 1 } }, ctx, memory(), () => {});
-    expect(dispatch.dispatchFlowAnswer).not.toHaveBeenCalled();
+    expect(dispatch.dispatchFlowAnswer).toHaveBeenCalledTimes(1);
   });
 
   it("skips dispatch when honeypot is filled", async () => {
