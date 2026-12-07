@@ -27,6 +27,7 @@ describe("App shell", () => {
     expect(endpoint).toBe("");
     const { getByRole, getByText } = render(App);
     expect(getByRole("heading", { level: 1, name: t("en", "questionStay") })).toBeTruthy();
+    expect(getByText(t("en", "firstLead"))).toBeTruthy();
     const logo = getByRole("img", { name: HOTEL_NAME });
     expect(logo.getAttribute("src")).toBe(publicUrl(import.meta.env.BASE_URL, "brand/logo.svg"));
     expect(getByText(t("en", "testModeBadge"))).toBeTruthy();

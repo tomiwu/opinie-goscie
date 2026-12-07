@@ -29,23 +29,23 @@ test("the page loads at 390px with the star picker and has no axe violations", a
   }
   await expectMinTap(page.locator("summary"));
 
-  await expect(page.getByRole("link", { name: "Gościniec Uniejów" })).toHaveCSS(
-    "background-color",
-    "rgb(251, 247, 239)",
-  );
+  const logoLink = page.getByRole("link", { name: "Gościniec Uniejów" });
+  await expect(logoLink).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 
+  const header = page.locator(".page-header");
+  await expect(header).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
   await page.keyboard.press("Tab");
-  const logoLink = page.getByRole("link", { name: "Gościniec Uniejów" });
   await expect(logoLink).toBeFocused();
-  await expect(logoLink).toHaveCSS("outline-color", "rgb(242, 238, 230)");
+  await expect(logoLink).toHaveCSS("outline-color", "rgb(31, 95, 134)");
 
   await page.keyboard.press("Tab");
   const polish = page.getByRole("button", { name: "PL", exact: true });
   await expect(polish).toBeFocused();
-  await expect(polish).toHaveCSS("outline-color", "rgb(242, 238, 230)");
+  await expect(polish).toHaveCSS("outline-color", "rgb(31, 95, 134)");
 });
 
 test("the guest can switch language, read the place, and score with an arrow key", async ({
@@ -53,7 +53,7 @@ test("the guest can switch language, read the place, and score with an arrow key
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?place=reception");
-  const place = page.locator(".place-label");
+  const place = page.locator(".place-chip");
   await expect(place).toHaveText("Reception");
   await page.getByRole("button", { name: "PL", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");

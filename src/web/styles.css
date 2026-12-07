@@ -54,21 +54,21 @@ img {
   outline-offset: 2px;
 }
 
-/* --focus on --night is below 3:1. The ring on this band uses night text. */
-.page-header :focus-visible {
-  outline-color: var(--night-text);
-}
-
 .page {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
 }
 
+.page-header,
+.page-main {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
 .page-header {
-  background: var(--night);
-  color: var(--night-text);
-  padding: 1rem 1.25rem;
+  padding: 1rem 1.25rem 0.75rem;
 }
 
 .page-header-top {
@@ -80,11 +80,9 @@ img {
 
 .logo-link {
   display: block;
-  flex: 0 1 10rem;
-  min-width: 0;
-  padding: 0.25rem;
+  flex: none;
+  width: 8.25rem;
   border-radius: var(--r-sm);
-  background: var(--paper);
   line-height: 0;
 }
 
@@ -101,8 +99,8 @@ img {
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--night-text);
+  background: var(--card);
+  color: var(--ink);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -116,17 +114,28 @@ img {
   border-color: var(--gold);
 }
 
+.place-chip {
+  display: inline-block;
+  margin: 0.75rem 0 0;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
 .page-title {
-  margin: 1rem 0 0.25rem;
+  margin: 0.75rem 0 0;
   font-family: var(--serif);
   font-weight: 500;
-  font-size: 1.5rem;
+  font-size: 1.625rem;
   line-height: 1.25;
 }
 
-.page-header .place-label {
-  margin: 0;
-  color: color-mix(in srgb, var(--night-text) 82%, transparent);
+.first-lead {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
   font-size: 0.9375rem;
 }
 
@@ -137,12 +146,15 @@ img {
 
 .test-badge {
   display: inline-block;
-  margin-bottom: 1rem;
-  padding: 0.35rem 0.65rem;
+  margin-bottom: 0.75rem;
+  padding: 0.15rem 0.45rem;
   border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--gold-text);
-  font-size: 0.8125rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   border: 1px solid var(--line);
 }
 
