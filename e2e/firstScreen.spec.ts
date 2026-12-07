@@ -96,6 +96,7 @@ test.describe("first screen screenshots", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/?place=reception");
+    await page.getByLabel(t("en", "roomLabel")).fill("101");
     await expectPaperHeader(page);
     await expectNoHorizontalScroll(page);
     const mobileLead = await readBox(page.getByText(t("en", "firstLead")));

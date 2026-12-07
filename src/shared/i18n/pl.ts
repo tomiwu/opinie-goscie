@@ -34,6 +34,7 @@ export const pl = {
   areasLead:
     "Ogólna ocena to {n} na 5. Oceń obszary, z których korzystasz. Możesz pominąć obszar, z którego nie korzystasz.",
   areaSkipHint: "Zostaw puste, jeśli nie korzystasz",
+  areaClearRating: "Wyczyść ocenę",
   continueButton: "Dalej",
   backToOverallScore: "Wróć do ogólnej oceny",
   detailsLabel: "Szczegóły (opcjonalnie)",

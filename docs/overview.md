@@ -5,6 +5,7 @@ QR code (reception / restaurant)
    |  https://<github-pages-host>/opinie-goscie/?place=reception
    v
 Guest page (Vite + Svelte, static, PL/EN/DE/UK)
+   |  Flow v2: overall stars and optional room -> area stars (1-4 overall only) -> public invite or contact -> thanks
    |  POST JSON  (VITE_FEEDBACK_ENDPOINT)        no endpoint -> test mode (localStorage)
    v
 Receiver on the hotel machine (Node 26, node:sqlite)

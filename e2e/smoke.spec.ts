@@ -63,5 +63,5 @@ test("the guest can switch language, read the place, and score with an arrow key
   await expect(page.locator("details")).toHaveJSProperty("open", true);
   await page.getByRole("radio", { name: "1 gwiazdka" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radiogroup")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Oceń poszczególne obszary" })).toBeVisible();
 });
