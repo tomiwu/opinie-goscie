@@ -1,21 +1,15 @@
-import type { CategoryScores } from "./answer.js";
+import type { Answer, CategoryScores } from "./answer.js";
 
-type StarRating = 1 | 2 | 3 | 4 | 5;
-
-function hasLowAreaScore(categoryScores: CategoryScores): boolean {
+export function shouldInvitePublic(
+  stars: Answer["stars"],
+  categoryScores: CategoryScores,
+): boolean {
+  let rated = false;
   for (const score of Object.values(categoryScores)) {
-    if (score !== undefined && score <= 3) return true;
+    if (score === undefined) continue;
+    if (score <= 3) return false;
+    rated = true;
   }
-  return false;
-}
-
-function invitesByOverallWhenNoAreas(stars: StarRating): boolean {
-  return stars === 4;
-}
-
-export function shouldInvitePublic(stars: StarRating, categoryScores: CategoryScores): boolean {
-  if (stars === 5) return true;
-  if (hasLowAreaScore(categoryScores)) return false;
-  if (Object.keys(categoryScores).length === 0) return invitesByOverallWhenNoAreas(stars);
+  if (!rated) return stars >= 4;
   return true;
 }

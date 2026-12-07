@@ -127,6 +127,13 @@ describe("validateAnswer", () => {
     expect(validateAnswer(answer)).toEqual({ ok: true, answer });
   });
 
+  it("accepts categoryScores for overall 1 and 4, including a score of 1", () => {
+    const low = base({ stars: 1, categoryScores: { noise: 1 } });
+    expect(validateAnswer(low)).toEqual({ ok: true, answer: low });
+    const mid = base({ stars: 4, categories: [], categoryScores: { restaurant: 5 } });
+    expect(validateAnswer(mid)).toEqual({ ok: true, answer: mid });
+  });
+
   it("rejects unknown area ids in categoryScores", () => {
     const result = validateAnswer({
       ...base(),
@@ -145,6 +152,10 @@ describe("validateAnswer", () => {
       errors: ["invalid_area_score"],
     });
     expect(validateAnswer({ ...base(), categoryScores: { room: "4" } })).toEqual({
+      ok: false,
+      errors: ["invalid_area_score"],
+    });
+    expect(validateAnswer({ ...base(), categoryScores: { room: 1.5 } })).toEqual({
       ok: false,
       errors: ["invalid_area_score"],
     });

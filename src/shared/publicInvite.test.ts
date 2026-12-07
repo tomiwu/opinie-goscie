@@ -30,4 +30,18 @@ describe("shouldInvitePublic", () => {
   it("returns true when every rated area is 4 or 5", () => {
     expect(shouldInvitePublic(1, { room: 5, staff: 4 })).toBe(true);
   });
+
+  it("returns false when overall is 5 and a rated area is 1-3", () => {
+    expect(shouldInvitePublic(5, { room: 3 })).toBe(false);
+    expect(shouldInvitePublic(5, { staff: 5, noise: 1 })).toBe(false);
+  });
+
+  it("returns true when overall is 5 and every rated area is 4 or 5", () => {
+    expect(shouldInvitePublic(5, { room: 4, spa: 5 })).toBe(true);
+  });
+
+  it("does not count an area with no score as rated", () => {
+    expect(shouldInvitePublic(2, { room: undefined })).toBe(false);
+    expect(shouldInvitePublic(5, { spa: undefined })).toBe(true);
+  });
 });

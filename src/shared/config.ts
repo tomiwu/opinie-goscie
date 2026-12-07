@@ -31,11 +31,12 @@ export const AREAS = ["room", "cleanliness", "restaurant", "staff", "spa", "nois
 
 export type Area = (typeof AREAS)[number];
 
-const AREAS_FOR_PLACE: Record<string, readonly Area[]> = {
+const AREAS_FOR_PLACE: Record<PlaceId, readonly Area[]> = {
   reception: AREAS,
   restaurant: ["restaurant", "staff", "cleanliness", "noise"],
 };
 
 export function areasForPlace(place: string): readonly Area[] {
-  return AREAS_FOR_PLACE[place] ?? AREAS;
+  if (!Object.hasOwn(AREAS_FOR_PLACE, place)) return AREAS;
+  return AREAS_FOR_PLACE[place as PlaceId];
 }
