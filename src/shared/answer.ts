@@ -1,4 +1,10 @@
+import { AREAS, type Area } from "./config.js";
+
+export { type Area } from "./config.js";
+
 export const CATEGORIES = ["room", "cleanliness", "restaurant", "staff", "noise", "other"] as const;
+
+export type CategoryScores = Partial<Record<Area, 1 | 2 | 3 | 4 | 5>>;
 
 export const LANGS = ["pl", "en", "de", "uk"] as const;
 
@@ -16,6 +22,7 @@ export type Answer = {
   place: string;
   lang: Lang;
   stars: 1 | 2 | 3 | 4 | 5;
+  categoryScores: CategoryScores;
   categories: AnswerCategory[];
   details: string;
   room: string;
@@ -30,6 +37,7 @@ export type NewAnswerParams = {
   place: string;
   lang: Lang;
   stars: 1 | 2 | 3 | 4 | 5;
+  categoryScores?: CategoryScores;
   categories?: AnswerCategory[];
   details?: string;
   room?: string;
@@ -95,6 +103,40 @@ function readCategories(raw: unknown, errors: string[]): string[] {
     return [];
   }
   return raw.map((item) => trimmed(item));
+}
+
+function readCategoryScoresRaw(raw: unknown, errors: string[]): Record<string, unknown> {
+  if (raw === undefined) return {};
+  if (!isRecord(raw)) {
+    errors.push("invalid_category_scores");
+    return {};
+  }
+  return raw;
+}
+
+function validateCategoryScores(
+  stars: Answer["stars"],
+  raw: Record<string, unknown>,
+  errors: string[],
+): CategoryScores {
+  if (stars === 5) {
+    pushIf(errors, "category_scores_not_allowed", Object.keys(raw).length > 0);
+    return {};
+  }
+  const out: CategoryScores = {};
+  for (const key of Object.keys(raw)) {
+    if (!isListed(AREAS, key)) {
+      errors.push("invalid_area");
+      continue;
+    }
+    const value = raw[key];
+    if (!isStar(value)) {
+      errors.push("invalid_area_score");
+      continue;
+    }
+    out[key] = value;
+  }
+  return out;
 }
 
 function validateCategories(
@@ -168,6 +210,11 @@ function readFields(record: Record<string, unknown>, errors: string[]): Answer {
   const lang = readLang(record.lang, errors);
   const stars = readStars(record.stars, errors);
   const categories = validateCategories(stars, readCategories(record.categories, errors), errors);
+  const categoryScores = validateCategoryScores(
+    stars,
+    readCategoryScoresRaw(record.categoryScores, errors),
+    errors,
+  );
   const details = readText(
     record.details,
     MAX_DETAILS,
@@ -191,6 +238,7 @@ function readFields(record: Record<string, unknown>, errors: string[]): Answer {
     place,
     lang,
     stars,
+    categoryScores,
     categories,
     details,
     room,
@@ -212,12 +260,12 @@ function textOrEmpty(value: string | undefined): string {
   return value === undefined ? "" : value.trim();
 }
 
-function categoriesFor(
+function categoryScoresFor(
   stars: Answer["stars"],
-  categories: AnswerCategory[] | undefined,
-): AnswerCategory[] {
-  if (stars >= 4 || categories === undefined) return [];
-  return [...categories];
+  scores: CategoryScores | undefined,
+): CategoryScores {
+  if (stars === 5 || scores === undefined) return {};
+  return { ...scores };
 }
 
 function contactFor(contact: string | undefined, consent: boolean): string {
@@ -234,7 +282,8 @@ export function newAnswer(params: NewAnswerParams, deps: NewAnswerDeps = {}): An
     place: params.place.trim(),
     lang: params.lang,
     stars,
-    categories: categoriesFor(stars, params.categories),
+    categoryScores: categoryScoresFor(stars, params.categoryScores),
+    categories: [],
     details: textOrEmpty(params.details),
     room: textOrEmpty(params.room),
     contact: contactFor(params.contact, contactConsent),

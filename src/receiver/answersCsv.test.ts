@@ -10,6 +10,7 @@ const ROW: StoredAnswerRow = {
   lang: "pl",
   stars: 3,
   categories: ["room", "noise"],
+  categoryScores: {},
   details: "Line;break\nok",
   room: "101",
   contact: "test@example.com",

@@ -26,3 +26,17 @@ export const googleReviewUrl = "https://example.invalid/google-review";
 export const facebookReviewUrl = "https://example.invalid/facebook-review";
 
 export const showPublicLinksAfterLowScore = true;
+
+export const AREAS = ["room", "cleanliness", "restaurant", "staff", "spa", "noise"] as const;
+
+export type Area = (typeof AREAS)[number];
+
+const AREAS_FOR_PLACE: Record<PlaceId, readonly Area[]> = {
+  reception: AREAS,
+  restaurant: ["restaurant", "staff", "cleanliness", "noise"],
+};
+
+export function areasForPlace(place: string): readonly Area[] {
+  if (!Object.hasOwn(AREAS_FOR_PLACE, place)) return AREAS;
+  return AREAS_FOR_PLACE[place as PlaceId];
+}
