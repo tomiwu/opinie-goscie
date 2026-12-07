@@ -2,7 +2,9 @@ import { mkdirSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { envInt, envOptional, envText } from "./env.js";
 import { openDb } from "./db.js";
+import { purge, purgeOptionsFromEnv } from "./purge.js";
 import {
   BODY_LIMIT_BYTES,
   defaultHandlerDeps,
@@ -16,23 +18,7 @@ const DEFAULT_PORT = 8787;
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_DATA_DIR = "./receiver-data";
 const DEFAULT_RATE_LIMIT = 10;
-
-function envInt(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw === "") return fallback;
-  const value = Number.parseInt(raw, 10);
-  return Number.isFinite(value) ? value : fallback;
-}
-
-function envText(name: string, fallback: string): string {
-  const raw = process.env[name];
-  return raw === undefined || raw === "" ? fallback : raw;
-}
-
-function envOptional(name: string): string | undefined {
-  const raw = process.env[name];
-  return raw === undefined || raw === "" ? undefined : raw;
-}
+const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 function headerMap(req: IncomingMessage): Record<string, string | undefined> {
   const headers: Record<string, string | undefined> = {};
@@ -40,6 +26,10 @@ function headerMap(req: IncomingMessage): Record<string, string | undefined> {
     headers[key] = Array.isArray(value) ? value[0] : value;
   }
   return headers;
+}
+
+function runRetentionPurge(db: ReturnType<typeof openDb>, clock: () => Date): void {
+  purge(db, clock(), purgeOptionsFromEnv());
 }
 
 function writeResponse(res: ServerResponse, out: HandlerResponse): void {
@@ -57,16 +47,20 @@ async function postBody(req: IncomingMessage): Promise<string | undefined> {
 }
 
 export function startServer(): void {
-  const port = envInt("PORT", DEFAULT_PORT);
-  const host = envText("HOST", DEFAULT_HOST);
-  const dataDir = envText("DATA_DIR", DEFAULT_DATA_DIR);
-  const allowedOrigin = envText("ALLOWED_ORIGIN", "");
-  const rateLimitPerHour = envInt("RATE_LIMIT_PER_HOUR", DEFAULT_RATE_LIMIT);
-  const dashboardToken = envOptional("DASHBOARD_TOKEN");
+  const env = process.env;
+  const port = envInt(env, "PORT", DEFAULT_PORT);
+  const host = envText(env, "HOST", DEFAULT_HOST);
+  const dataDir = envText(env, "DATA_DIR", DEFAULT_DATA_DIR);
+  const allowedOrigin = envText(env, "ALLOWED_ORIGIN", "");
+  const rateLimitPerHour = envInt(env, "RATE_LIMIT_PER_HOUR", DEFAULT_RATE_LIMIT);
+  const dashboardToken = envOptional(env, "DASHBOARD_TOKEN");
 
   warnMissingDashboardToken(dashboardToken);
   mkdirSync(dataDir, { recursive: true });
   const db = openDb(join(dataDir, "answers.sqlite"));
+  const clock = (): Date => new Date();
+  runRetentionPurge(db, clock);
+  setInterval(() => runRetentionPurge(db, clock), PURGE_INTERVAL_MS);
   const deps = {
     ...defaultHandlerDeps(db, {
       allowedOrigin,

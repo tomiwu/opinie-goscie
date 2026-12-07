@@ -52,6 +52,11 @@ export function insertAnswer(db: DatabaseSync, answer: Answer, receivedAt: strin
   return info.changes > 0 ? "inserted" : "duplicate";
 }
 
+export function deleteAnswer(db: DatabaseSync, id: string): boolean {
+  const info = db.prepare("DELETE FROM answers WHERE id = ?").run(id);
+  return info.changes > 0;
+}
+
 export function findAnswer(db: DatabaseSync, id: string): Answer | null {
   const row = db
     .prepare(

@@ -1,6 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import { validateAnswer, type Answer } from "../shared/answer.js";
-import { handleAnswersCsvGet, handleDashboardGet } from "./dashboardRoutes.js";
+import {
+  handleAnswerDeletePost,
+  handleAnswersCsvGet,
+  handleDashboardGet,
+} from "./dashboardRoutes.js";
 import { insertAnswer } from "./db.js";
 import { createRateLimiter, type RateLimiter } from "./rateLimit.js";
 
@@ -40,6 +44,8 @@ const CORS_HEADERS = "Content-Type";
 export function handleRequest(req: HandlerRequest, deps: HandlerDeps): HandlerResponse {
   const answers = routeAnswers(req, deps);
   if (answers !== undefined) return answers;
+  const deleteOne = routeAnswerDelete(req, deps);
+  if (deleteOne !== undefined) return deleteOne;
   const dashboard = routeDashboard(req, deps);
   if (dashboard !== undefined) return dashboard;
   return withCors(req, deps, { status: 404, headers: {}, body: "Not found" });
@@ -50,6 +56,16 @@ function routeAnswers(req: HandlerRequest, deps: HandlerDeps): HandlerResponse |
   if (req.method === "OPTIONS") return handleOptions(req, deps);
   if (req.method === "POST") return handlePost(req, deps);
   return undefined;
+}
+
+function routeAnswerDelete(req: HandlerRequest, deps: HandlerDeps): HandlerResponse | undefined {
+  if (req.method !== "POST") return undefined;
+  const url = new URL(req.path, "http://localhost");
+  const match = url.pathname.match(/^\/api\/answers\/([^/]+)\/delete$/);
+  if (match === null) return undefined;
+  const id = match[1];
+  if (id === undefined) return undefined;
+  return handleAnswerDeletePost(req, deps.db, deps.dashboardToken, id);
 }
 
 function routeDashboard(req: HandlerRequest, deps: HandlerDeps): HandlerResponse | undefined {

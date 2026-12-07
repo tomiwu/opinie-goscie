@@ -424,6 +424,78 @@ describe("GET /dashboard and GET /api/answers.csv", () => {
   });
 });
 
+describe("POST /api/answers/:id/delete", () => {
+  it("deletes one answer and redirects to the dashboard", () => {
+    const deps = depsWithDashboard(NOW);
+    seedAnswer(deps, { id: idFor(5), details: "remove-me" });
+    const id = idFor(5);
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${id}/delete`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers["location"]).toBe("/dashboard");
+    expect(findAnswer(deps.db, id)).toBeNull();
+  });
+
+  it("returns 401 when DASHBOARD_TOKEN is set and the request has no token", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(deps, { id: idFor(6) });
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${idFor(6)}/delete`,
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(401);
+    expect(findAnswer(deps.db, idFor(6))).not.toBeNull();
+  });
+
+  it("allows delete with a bearer token", () => {
+    const deps = depsWithDashboard(NOW, "secret");
+    const id = idFor(7);
+    seedAnswer(deps, { id });
+    const res = handleRequest(
+      {
+        method: "POST",
+        path: `/api/answers/${id}/delete`,
+        headers: { authorization: "Bearer secret" },
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(303);
+    expect(findAnswer(deps.db, id)).toBeNull();
+  });
+
+  it("shows a Delete button on the dashboard for each row", () => {
+    const id = idFor(8);
+    const deps = depsWithDashboard(NOW, "secret");
+    seedAnswer(deps, { id });
+    const res = handleRequest(
+      {
+        method: "GET",
+        path: "/dashboard?token=secret",
+        headers: {},
+        clientIp: "127.0.0.1",
+      },
+      deps,
+    );
+    expect(res.status).toBe(200);
+    const body = res.body ?? "";
+    expect(body).toContain("Delete</button>");
+    expect(body).toContain(`/api/answers/${id}/delete?token=secret`);
+  });
+});
+
 describe("handleRequest other routes", () => {
   it("replies 404 for unknown paths", () => {
     const deps = baseDeps(NOW);
